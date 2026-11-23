@@ -13,7 +13,9 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:local": "node scripts/local-db.mjs",
     "db:reset": "tsx scripts/reset-demo.ts",
-    "db:generate": "prisma generate"
+    "db:generate": "prisma generate",
+    "check:design": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/check-design.ps1",
+    "verify:docker": "node scripts/verify-docker.mjs"
   },
   "dependencies": {
     "@fontsource/be-vietnam-pro": "^5.3.0",

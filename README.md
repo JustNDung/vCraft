@@ -36,7 +36,7 @@ npm.cmd run db:seed
 docker compose up --build -d app
 ```
 
-Hai volume postgres_data và media_data giữ dữ liệu. Khi seed bằng host trước khi chạy app Docker, cần sao chép ảnh vào volume app bằng `docker compose cp storage/. app:/app/storage`. Hoặc seed trực tiếp trong app bằng `docker compose exec -e DEMO_SEED=true -e NODE_ENV=development app npm run db:seed`. Docker engine phải được bật. Docker chưa được chạy thành công trong môi trường phát triển này.
+Hai volume postgres_data và media_data giữ dữ liệu. Khi seed bằng host trước khi chạy app Docker, cần sao chép ảnh vào volume app bằng `docker compose cp storage/. app:/app/storage`. Hoặc seed trực tiếp trong app bằng `docker compose exec -e DEMO_SEED=true -e NODE_ENV=development app npm run db:seed`. Docker engine phải được bật. Docker đã được build và chạy thực tế với PostgreSQL 17, migration, seed và 3 bài Playwright trên production app. Kiểm tra restart xác nhận session, ảnh tải lên, mã QR và truy xuất vẫn còn.
 
 ## Tài khoản trình diễn
 
@@ -104,4 +104,21 @@ Test cần PostgreSQL cục bộ đang chạy. Mỗi lần chạy tạo schema v
 
 DEMO.md hướng dẫn trình diễn. REQUIREMENTS.md ánh xạ yêu cầu tới route và mã nguồn. DESIGN.md ghi hướng thiết kế và workflow UIUX Orchestrator. ASSETS.md ghi nguồn ảnh, giấy phép và phạm vi minh họa.
 
-Giới hạn vận hành hiện tại gồm lưu file trên một máy, rate limit trong một tiến trình và các danh sách quản trị giới hạn 100 bản ghi mới nhất. Triển khai nhiều instance cần storage dùng chung và rate limit dùng chung. Chưa có email/SMS. Các chứng nhận, nếu được cung cấp, cần kiểm tra ngoài nền tảng. Docker và thao tác trên thiết bị điện thoại thật cần được kiểm tra tại môi trường triển khai.
+Giới hạn vận hành hiện tại gồm lưu file trên một máy, rate limit trong một tiến trình và các danh sách quản trị giới hạn 100 bản ghi mới nhất. Triển khai nhiều instance cần storage dùng chung và rate limit dùng chung. Chưa có email/SMS. Các chứng nhận, nếu được cung cấp, cần kiểm tra ngoài nền tảng. Đã kiểm tra layout trên iPhone 11 / iOS 17.5 bằng Safari thật. Người dùng yêu cầu dừng các kiểm tra iPhone tiếp theo trước khi hoàn tất touch/keyboard.
+
+
+## Chạy lại Docker verification và UIUX tools
+
+Docker verification dùng project và volume riêng, cổng 3100 cho app và 15433 cho database, giữ nguyên app phát triển.
+
+```powershell
+docker compose -p vcraft-verify -f compose.yaml -f compose.verify.yaml up --build -d
+docker compose -p vcraft-verify -f compose.yaml -f compose.verify.yaml exec -T -e DEMO_SEED=true -e NODE_ENV=development app npm run db:seed
+$env:APP_URL="http://localhost:3100"
+$env:VCRAFT_TEST_SERVER_MANAGED="true"
+npx.cmd playwright test
+npm.cmd run verify:docker
+npm.cmd run check:design
+```
+
+check:design dùng Python cài sẵn, Impeccable engine pin và hướng dẫn UUPM trong .agents. Lần đầu tải engine cần network và quyền ghi cache trong .tools. PowerShell script hỗ trợ -Record để kiểm tra full-design execution record riêng. Dữ liệu test và ảnh chụp nằm trong .tools, báo cáo browser trong playwright-report. scripts/verify-iphone.py có thể chạy bằng Python với pymobiledevice3 khi phone đã pair, mở khóa, bật Web Inspector và Remote Automation.

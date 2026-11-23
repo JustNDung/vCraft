@@ -357,6 +357,7 @@ export async function Catalog({
       </div>
       {items.length ? (
         <div className="product-grid">
+          <h2 className="sr-only">Sản phẩm phù hợp</h2>
           {items.map((p) => (
             <ProductCard key={p.id} product={p} />
           ))}

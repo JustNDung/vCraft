@@ -248,6 +248,23 @@ function Overview({ d }: { d: any }) {
       </div>
       <section className="panel">
         <div className="section-heading">
+          <h2>Yêu cầu đang thực hiện</h2>
+          <Link className="underlined" href="/tai-khoan/yeu-cau-bao-gia">
+            Xem tất cả yêu cầu
+          </Link>
+        </div>
+        <RequestList
+          requests={r
+            .filter((request: any) =>
+              ["ACCEPTED", "IN_PRODUCTION", "BIDDING", "SENT"].includes(
+                request.status,
+              ),
+            )
+            .slice(0, 3)}
+        />
+      </section>
+      <section className="panel">
+        <div className="section-heading">
           <h2>Bắt đầu một đơn hàng</h2>
           <Link className="button" href="/tai-khoan/yeu-cau-bao-gia/moi">
             Tạo yêu cầu báo giá
@@ -259,16 +276,18 @@ function Overview({ d }: { d: any }) {
         </p>
       </section>
       <section className="panel">
-        <h2>Thông tin tài khoản</h2>
-        <DataForm
-          endpoint="profile"
-          initial={d.me}
-          fields={[
-            text("name", "Họ tên"),
-            { name: "organization", label: "Tổ chức / doanh nghiệp" },
-            { name: "phone", label: "Số điện thoại" },
-          ]}
-        />
+        <details>
+          <summary>Thông tin tài khoản</summary>
+          <DataForm
+            endpoint="profile"
+            initial={d.me}
+            fields={[
+              text("name", "Họ tên"),
+              { name: "organization", label: "Tổ chức / doanh nghiệp" },
+              { name: "phone", label: "Số điện thoại" },
+            ]}
+          />
+        </details>
       </section>
     </>
   );

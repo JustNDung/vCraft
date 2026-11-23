@@ -214,7 +214,7 @@ textarea {
 }
 .brand span {
   font-family: var(--font-body);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 3px;
   margin-top: 8px;
   font-weight: 400;
@@ -340,7 +340,7 @@ textarea {
   display: block;
   color: var(--muted);
   margin-top: 3px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .section-heading {
   display: flex;
@@ -394,7 +394,7 @@ textarea {
 .card-meta {
   display: flex;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   margin: 16px 0 8px;
 }
@@ -414,7 +414,7 @@ textarea {
 .price small {
   font-weight: 400;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 .maker-story {
   background: #eae1d4;
@@ -605,7 +605,7 @@ textarea {
   display: flex;
   justify-content: space-between;
   gap: 20px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 .footer-bottom a {
@@ -1364,7 +1364,7 @@ dd {
 .bid-head {
   padding: 12px 0;
   border-bottom: 1px solid var(--stone);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
 }
 .bid-row {
@@ -1372,12 +1372,12 @@ dd {
   border-bottom: 1px solid var(--stone);
 }
 .bid-row p {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--muted);
   margin: 6px 0 0;
 }
 .bid-row label {
-  font-size: 11px;
+  font-size: 12px;
 }
 .bid-row input {
   padding: 10px 8px;
@@ -1571,7 +1571,7 @@ legend {
 .upload-list span {
   display: block;
   text-align: center;
-  font-size: 11px;
+  font-size: 12px;
   margin: 4px;
 }
 .upload-list > div > div {
@@ -1605,7 +1605,7 @@ legend {
   background: var(--clay);
   color: white;
   border-radius: 20px;
-  font-size: 11px;
+  font-size: 12px;
   padding: 1px 7px;
 }
 .simple-row {
@@ -1724,7 +1724,7 @@ details > summary {
     content: attr(data-label);
     display: block;
     color: var(--muted);
-    font-size: 11px;
+    font-size: 12px;
   }
   .bid-row > label {
     grid-column: 3;
@@ -1970,7 +1970,7 @@ details > summary {
     width: calc(100% - 36px);
   }
   .top-strip {
-    font-size: 10px;
+    font-size: 12px;
     padding: 7px 18px;
     text-align: center;
     justify-content: center;
@@ -1986,7 +1986,7 @@ details > summary {
     font-size: 31px;
   }
   .brand span {
-    font-size: 9px;
+    font-size: 12px;
   }
   .hero {
     display: flex;
@@ -2016,7 +2016,7 @@ details > summary {
     object-position: 50% 44%;
   }
   .photo-caption {
-    font-size: 10px;
+    font-size: 12px;
     padding: 10px;
   }
   .journey-bar {
@@ -2036,7 +2036,7 @@ details > summary {
   }
   .journey-bar small {
     display: block;
-    font-size: 11px;
+    font-size: 12px;
   }
   .journey-bar svg {
     width: 21px;
@@ -2067,10 +2067,10 @@ details > summary {
     line-height: 1.5;
   }
   .product-card > p {
-    font-size: 11px;
+    font-size: 12px;
   }
   .card-meta {
-    font-size: 10px;
+    font-size: 12px;
     gap: 8px;
     margin-top: 12px;
   }
@@ -2082,7 +2082,7 @@ details > summary {
   }
   .price small {
     display: block;
-    font-size: 10px;
+    font-size: 12px;
   }
   .image-link-icon {
     width: 28px;
@@ -2111,7 +2111,7 @@ details > summary {
     font-size: 14px;
   }
   .story-grid small {
-    font-size: 11px;
+    font-size: 12px;
   }
   .workshop-grid {
     grid-template-columns: 1fr;
@@ -2162,7 +2162,7 @@ details > summary {
     font-size: 14px;
   }
   .provenance-note {
-    font-size: 11px;
+    font-size: 12px;
   }
   .visit-teaser {
     gap: 30px;
@@ -2213,7 +2213,7 @@ details > summary {
     font-size: 12px;
   }
   .footer-bottom {
-    font-size: 10px;
+    font-size: 12px;
   }
   .page-title {
     align-items: flex-start;
@@ -2327,7 +2327,7 @@ details > summary {
     display: none;
   }
   .map-experience > .subtle {
-    font-size: 11px;
+    font-size: 12px;
   }
   .provenance-page {
     padding-top: 30px;
@@ -2410,7 +2410,7 @@ details > summary {
     display: none;
   }
   .workspace-sidebar > .text-button {
-    font-size: 11px;
+    font-size: 12px;
   }
   .workspace-sidebar > .text-button svg {
     width: 16px;
@@ -2446,7 +2446,7 @@ details > summary {
     font-size: 28px;
   }
   .stat-grid span {
-    font-size: 11px;
+    font-size: 12px;
   }
   .panel {
     padding: 20px 16px;
@@ -2486,7 +2486,7 @@ details > summary {
   }
   .step-labels {
     gap: 10px;
-    font-size: 11px;
+    font-size: 12px;
   }
   .quote-facts {
     gap: 20px;
@@ -2561,7 +2561,7 @@ details > summary {
     width: 180px;
   }
   .batch-label code {
-    font-size: 10px;
+    font-size: 12px;
   }
   .batch-label .button-row {
     margin-bottom: 0;
@@ -2571,7 +2571,7 @@ details > summary {
   }
   .upload-control p {
     align-items: flex-start;
-    font-size: 11px;
+    font-size: 12px;
   }
   .upload-list {
     gap: 10px;
@@ -2682,6 +2682,6 @@ details > summary {
     background: #fff;
   }
   .batch-label code {
-    font-size: 11px;
+    font-size: 12px;
   }
 }
