@@ -1,0 +1,35 @@
+# Kết quả kiểm chứng
+
+Ngày kiểm tra 23/11/2026. PostgreSQL thật, dữ liệu ghi bền vững trong thư mục dự án. Bộ test dùng schema riêng để tạo và dọn dữ liệu.
+
+## Kiểm tra đã thực hiện
+
+- TypeScript chạy thành công bằng npm run typecheck.
+- Production build Next.js 16.4.6 chạy thành công, bao gồm kiểm tra TypeScript và tạo route.
+- Vitest chạy 17 test thành công sau khi bổ sung migration CHECK constraints. Gồm quyền vai trò và sở hữu, ghép xưởng, lời mời không trùng, báo giá không hợp lệ, tổng phân bổ, atomic acceptance, chốt đồng thời, sửa báo giá cạnh tranh với chốt, version cũ, quá hạn, đề xuất quản trị, production/dispatch/receipt, truy xuất công khai/nháp và upload sai nội dung.
+- Playwright đã thực hiện thành công luồng nghệ nhân mới, duyệt, công bố sản phẩm, yêu cầu của người mua, hai báo giá, phân bổ 60/40, tạo lô và ảnh, mở QR ẩn danh, gửi hàng và nhận đủ.
+- Browser checks đã duyệt 11 route công khai và ba dashboard ở 390, 768, 1440 px. Các lần kiểm tra sau sửa sidebar không có tràn ngang.
+- Fresh rendered review xem homepage, catalog, provenance, tài khoản người mua, hồ sơ nghệ nhân và duyệt nghệ nhân. Các ảnh cuối nằm ở .tools/final-review, gồm contact.png. Review kỹ thuật riêng có 39 snapshot trong .tools/review-b.
+- Kiểm tra riêng xác nhận cookie HttpOnly, SameSite Lax, hết hạn 7 ngày, token cũ bị vô hiệu sau logout, private HTTP endpoints từ chối người lạ, CSRF từ chối nguồn bên ngoài.
+- npm audit trả 0 vulnerabilities sau khi cập nhật Sharp/Vitest và pin các phụ thuộc CLI.
+- PostgreSQL đã được khởi động lại từ thư mục dữ liệu cũ và đọc lại được sản phẩm, yêu cầu, lô và tài khoản. Hai migration deploy thành công trên database sạch trong mỗi bộ test.
+
+## Sửa từ quan sát thực tế
+
+Sửa sidebar mobile để track grid co được và thanh điều hướng cuộn trong phạm vi của nó. Mỗi form/dialog có ID duy nhất. Thêm liên kết lỗi tới trường, focus của skip link, Escape cho menu, chữ input mobile 16 px và viền input có độ tương phản cao hơn. Bộ lọc catalog đóng gọn trên mobile. Ảnh bằng chứng có kích thước và tỷ lệ ổn định. Lỗi mất mạng được diễn đạt bằng tiếng Việt. Cache dữ liệu tài khoản được xóa khi đổi session.
+
+## Thực thi workflow thiết kế
+
+UIUX Orchestrator 1.5.2 được cài project-local bằng CLI chính thức sau dry-run, commit 08363de46ac835c84b3f3f3ae165dc80297ec8e7. Các instruction-driven activations thực tế gồm frontend-design cho concept/art direction và Emil animate cho feedback transitions. Component contract chọn native HTML, các control có state, semantics, focus và reduced motion. Các thư viện giao diện bổ sung đã được đọc để chọn nguồn phù hợp, không được tính là thực thi thành công nếu chỉ đọc.
+
+Foundation lấy yêu cầu sản phẩm từ hai file gốc, UUPM local guidelines và Impeccable shape instruction fallback. Khái niệm đã chọn và tokens nằm trong DESIGN.md. Impeccable context/detect đã thử tải engine 0.1.18 nhưng thất bại. Python search và check-orchestration.py không chạy được vì máy thiếu Python. Không có kết quả checker tự động cho toàn bộ orchestration.
+
+Theo critique skill, hai review context riêng đã kiểm tra hình ảnh và accessibility, gửi các phát hiện cụ thể và recheck sidebar. Các context này chạm giới hạn sử dụng trước khi xuất toàn bộ báo cáo cuối. Chủ triển khai đã sửa phát hiện và xem lại fresh rendered output. Bởi vậy trạng thái workflow thiết kế là Passed with limitations. Không tuyên bố toàn bộ 11-stage specialist pipeline đã được chứng nhận hoàn tất.
+
+## Giới hạn xác minh
+
+Docker engine không chạy, nên Dockerfile/Compose chưa được xác minh bằng container thật. Chưa kiểm tra trên iOS/Android vật lý, trình đọc màn hình hoặc máy in thật. QR PNG đã tải qua HTTP và mở được trang công khai; quét bằng camera điện thoại phụ thuộc APP_URL truy cập được từ điện thoại. Chứng nhận công khai có form và server authorization, chưa có tài liệu demo mang dấu chứng nhận để tránh ngụ ý xác thực.
+
+Một lần chạy browser gặp process dev server dừng giữa chừng, được ghi nhận là lỗi hạ tầng và chạy lại. Test runner đã chuyển sang port tự chọn và dọn process server thuộc chính lần chạy. Lần chạy cuối hoàn tất 3/3 bài Playwright trong 46,1 giây. Báo cáo HTML nằm trong playwright-report.
+
+Sau điều chỉnh cleanup, kiểm tra lại riêng authentication hoàn tất 1/1 trong 4,1 giây và test runner thoát thành công. Production build cuối cùng tiếp tục thành công.

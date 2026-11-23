@@ -1,0 +1,107 @@
+# vCraft — Bát Tràng
+
+Ứng dụng học phần INT3306, Fall 2026. Khám phá xưởng gốm, xem nhật ký lô qua QR và phối hợp đơn hàng sỉ giữa nhiều hộ.
+
+## Chạy trên Windows / PowerShell
+
+Cần Node.js 24 và npm. Dùng `npm.cmd` nếu PowerShell chặn npm.ps1.
+
+```powershell
+npm.cmd ci
+Copy-Item .env.example .env
+npm.cmd run db:generate
+npm.cmd run db:local
+```
+
+Giữ cửa sổ PostgreSQL đang chạy. Cửa sổ thứ hai chạy các lệnh sau.
+
+```powershell
+npm.cmd run db:migrate
+$env:DEMO_SEED="true"
+npm.cmd run db:seed
+npm.cmd run dev
+```
+
+Mở http://localhost:3000. PostgreSQL cục bộ dùng cổng 15432, dữ liệu lưu ở `.data/postgres`. Ảnh tải lên nằm trong `storage`, tồn tại sau khi khởi động lại. Đổi BETTER_AUTH_SECRET trong .env bằng chuỗi ngẫu nhiên ít nhất 32 ký tự trước khi triển khai. Phiên làm việc hiện tại đã có .env với secret ngẫu nhiên.
+
+Trên Linux/macOS dùng `npm` và `DEMO_SEED=true npm run db:seed`. Có thể dùng PostgreSQL có sẵn bằng cách đổi DATABASE_URL.
+
+## Docker
+
+```powershell
+docker compose up -d db
+npm.cmd run db:migrate
+$env:DEMO_SEED="true"
+npm.cmd run db:seed
+docker compose up --build -d app
+```
+
+Hai volume postgres_data và media_data giữ dữ liệu. Khi seed bằng host trước khi chạy app Docker, cần sao chép ảnh vào volume app bằng `docker compose cp storage/. app:/app/storage`. Hoặc seed trực tiếp trong app bằng `docker compose exec -e DEMO_SEED=true -e NODE_ENV=development app npm run db:seed`. Docker engine phải được bật. Docker chưa được chạy thành công trong môi trường phát triển này.
+
+## Tài khoản trình diễn
+
+Mật khẩu chung `GomViet2026!`. Chỉ tạo bằng lệnh seed với DEMO_SEED=true.
+
+| Vai trò | Email |
+|---|---|
+| Quản trị | admin@vcraft.local |
+| Người mua | buyer@vcraft.local, buyer2@vcraft.local |
+| Nghệ nhân đã duyệt | artisan1@vcraft.local đến artisan5@vcraft.local |
+| Nghệ nhân chờ duyệt | artisan6@vcraft.local |
+
+Seed có thể chạy lại và giữ các bản ghi đã có. Đặt lại toàn bộ cơ sở dữ liệu demo cục bộ bằng `npm.cmd run db:reset -- --confirm-reset` khi DEMO_SEED=true. Lệnh này kiểm tra môi trường và địa chỉ database trước khi xóa schema public. Chỉ dùng với dữ liệu trình diễn.
+
+## Biến môi trường
+
+| Biến | Công dụng |
+|---|---|
+| DATABASE_URL | PostgreSQL và schema Prisma |
+| APP_URL, BETTER_AUTH_URL | URL tuyệt đối của ứng dụng, nguồn CSRF và liên kết QR |
+| BETTER_AUTH_SECRET | Secret xác thực, tối thiểu 32 ký tự ngẫu nhiên |
+| STORAGE_DIR | Thư mục ảnh bền vững, mặc định ./storage |
+| UPLOAD_MAX_FILES | Giới hạn tệp mỗi lần tải, mặc định 8 |
+| UPLOAD_MAX_MB | Giới hạn từng ảnh, mặc định 8 MB |
+| DEMO_SEED | Phải là true để tạo tài khoản và dữ liệu demo |
+
+Khi quét QR từ điện thoại, APP_URL phải là URL điện thoại truy cập được. Khởi động lại app sau khi đổi URL. Mã công khai của lô vẫn giữ nguyên.
+
+## Kiến trúc và API
+
+Next.js App Router, TypeScript, Tailwind CSS, Prisma/PostgreSQL, Better Auth với session database và scrypt. React Hook Form quản lý biểu mẫu, TanStack Query tải lại dữ liệu sau thao tác. Leaflet hiển thị bản đồ OpenStreetMap. Sharp xác minh và tối ưu ảnh WebP qua lớp Storage.
+
+- `src/components` chứa giao diện, biểu mẫu và các trạng thái tương tác.
+- `src/lib/schemas.ts` chứa Zod validation tiếng Việt.
+- `src/services` chứa phân quyền, nghiệp vụ, truy vấn và xử lý ảnh.
+- `src/persistence/transactions.ts` cô lập khóa hàng và transaction Serializable.
+- `src/storage/local.ts` lưu file với tên an toàn ngoài public.
+- `prisma` chứa schema, hai migration và seed.
+
+REST JSON dùng `/api/v1`, trả `{data}` hoặc `{error:{message,fields?}}`. GET catalog, batch, media, qr phục vụ nội dung công khai đủ điều kiện. GET workspace và quotes/:id kiểm tra session và quyền sở hữu. POST quotes lưu nháp, quotes/:id/submit tạo lời mời, /bid nhận báo giá, /proposal lưu đề xuất quản trị, /accept chốt, /cancel hủy trước chốt. POST allocations/:id/start, /dispatch, /receive cập nhật sản xuất và nhận hàng. Các endpoint workshop, applications/:id, products, batches, news, categories, notifications và profile phục vụ từng vai trò. uploads nhận multipart với files và private.
+
+## Quy tắc đặt hàng
+
+DRAFT → SENT → BIDDING → ACCEPTED → IN_PRODUCTION → DELIVERED. Chỉ người mua sở hữu yêu cầu được chốt. Số lượng phân bổ phải dương, không vượt báo giá và cộng đúng tổng yêu cầu. Ngày hoàn thành phải đáp ứng hạn giao. Phải chốt trong hạn nhận báo giá. Mỗi request, xưởng có một lời mời và một báo giá.
+
+Chốt và sửa báo giá cùng khóa hàng yêu cầu trong transaction Serializable. Chốt kiểm tra lại version, giá, trạng thái xưởng và các số lượng, tạo toàn bộ phân bổ, lưu điều khoản cố định và khóa nhận báo giá. Idempotency key hỗ trợ gửi lại cùng lần chốt. Xung đột trả HTTP 409 để xem lại dữ liệu.
+
+ALLOCATED → IN_PRODUCTION → DISPATCHED → DELIVERED. Nghệ nhân được phân công cập nhật sản xuất và gửi hàng sau khi các lô hoàn thành đủ số lượng. Người mua xác nhận nhận từng phân bổ. Yêu cầu chỉ hoàn tất khi tất cả phân bổ đã nhận. Xưởng bị tạm ngừng vẫn xem và xử lý cam kết cũ, ghi lô nháp, nhưng công bố mới cần được khôi phục.
+
+Ảnh riêng tư chỉ chủ sở hữu, quản trị hoặc người tham gia yêu cầu phù hợp được xem. Nội dung tin hỗ trợ tiêu đề, danh sách, chữ đậm/nghiêng và được render bằng React để escape HTML.
+
+## Kiểm thử
+
+```powershell
+npm.cmd run typecheck
+npm.cmd test
+npm.cmd run test:e2e
+npm.cmd run build
+npm.cmd start
+```
+
+Test cần PostgreSQL cục bộ đang chạy. Mỗi lần chạy tạo schema và thư mục ảnh riêng rồi dọn chúng. Playwright dùng Google Chrome đã cài, chạy app riêng ở cổng tạm tự chọn. Vitest kiểm tra giao dịch, quyền sở hữu, concurrency và các trường hợp bất hợp lệ. Playwright kiểm tra luồng hoàn chỉnh, bảo mật HTTP và màn hình 390/768/1440 px. Chi tiết kết quả thực chạy trong VALIDATION.md.
+
+## Tài liệu bàn giao
+
+DEMO.md hướng dẫn trình diễn. REQUIREMENTS.md ánh xạ yêu cầu tới route và mã nguồn. DESIGN.md ghi hướng thiết kế và workflow UIUX Orchestrator. ASSETS.md ghi nguồn ảnh, giấy phép và phạm vi minh họa.
+
+Giới hạn vận hành hiện tại gồm lưu file trên một máy, rate limit trong một tiến trình và các danh sách quản trị giới hạn 100 bản ghi mới nhất. Triển khai nhiều instance cần storage dùng chung và rate limit dùng chung. Chưa có email/SMS. Các chứng nhận, nếu được cung cấp, cần kiểm tra ngoài nền tảng. Docker và thao tác trên thiết bị điện thoại thật cần được kiểm tra tại môi trường triển khai.

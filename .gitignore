@@ -1,6 +1,7 @@
 node_modules/
 .next/
 .next-test/
+.next-test-*/
 .env
 .npm-cache/
 .tools/
@@ -9,4 +10,5 @@ storage/
 test-results/
 playwright-report/
 *.tsbuildinfo
+*.log
 .uiux-*/
