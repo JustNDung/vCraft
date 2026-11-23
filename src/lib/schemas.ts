@@ -1,9 +1,10 @@
 import { z } from 'zod';
+z.config(z.locales.vi());
 const text = (min=1,max=500) => z.string().trim().min(min,`Nhập ít nhất ${min} ký tự.`).max(max,`Tối đa ${max} ký tự.`);
 const qty=z.coerce.number().int('Nhập số nguyên.').min(1,'Số lượng phải lớn hơn 0.').max(1000000,'Tối đa 1.000.000.');
 const price=z.coerce.number().int().min(1,'Giá phải lớn hơn 0.').max(1000000000);
 export const mediaIds=z.array(z.string()).max(8,'Tối đa 8 ảnh.').default([]);
-export const quoteSchema=z.object({title:text(5,200),categoryId:text(),productId:z.string().nullish(),preferredWorkshopId:z.string().nullish(),specifications:text(15,10000),quantity:qty,unit:text(1,30),deliveryDate:z.coerce.date(),biddingDeadline:z.coerce.date(),destination:text(5,500),customization:z.string().max(2000).default(''),budgetMin:z.coerce.number().int().min(0).nullish(),budgetMax:z.coerce.number().int().min(0).nullish(),contactName:text(2,100),contactPhone:text(8,30),mediaIds});
+export const quoteSchema=z.object({title:text(5,200),categoryId:text(),productId:z.string().nullish(),preferredWorkshopId:z.string().nullish(),specifications:text(15,10000),quantity:qty,unit:text(1,30),deliveryDate:z.coerce.date(),biddingDeadline:z.coerce.date(),destination:text(5,500),customization:z.string().max(2000).default(''),budgetMin:z.coerce.number().int().min(0).max(2147483647).nullish(),budgetMax:z.coerce.number().int().min(0).max(2147483647).nullish(),contactName:text(2,100),contactPhone:text(8,30),mediaIds});
 export const bidSchema=z.object({quantity:qty,unitPrice:price,completionDate:z.coerce.date(),notes:z.string().max(3000).default(''),version:z.number().int().min(0).optional()});
 export const selectionSchema=z.array(z.object({bidId:text(),quantity:qty,version:z.number().int().min(0)})).min(1).max(50);
 export const acceptSchema=z.object({selections:selectionSchema,version:z.number().int().min(0),idempotencyKey:z.string().min(16).max(100),confirmed:z.literal(true,{error:'Vui lòng xác nhận các cam kết.'})});

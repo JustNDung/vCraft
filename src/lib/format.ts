@@ -1,4 +1,5 @@
 export const money = (n: number) => new Intl.NumberFormat('vi-VN',{style:'currency',currency:'VND',maximumFractionDigits:0}).format(n);
+export function vietnamInputDateTime(value:string|Date){return new Date(new Date(value).getTime()+7*3600000).toISOString().slice(0,16);}
 export const date = (d: string | Date) => new Intl.DateTimeFormat('vi-VN',{dateStyle:'medium',timeZone:'Asia/Ho_Chi_Minh'}).format(new Date(d));
 export const labels: Record<string,string> = {DRAFT:'Bản nháp',SENT:'Đã gửi',BIDDING:'Đang nhận báo giá',ACCEPTED:'Đã chốt phân bổ',IN_PRODUCTION:'Đang sản xuất',DISPATCHED:'Đã gửi hàng',DELIVERED:'Đã nhận đủ',CANCELLED:'Đã hủy',ALLOCATED:'Đã phân công',PENDING:'Chờ duyệt',APPROVED:'Đã duyệt',REJECTED:'Cần bổ sung',SUSPENDED:'Tạm ngừng'};
 export const slugify = (s:string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');

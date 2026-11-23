@@ -7,8 +7,8 @@
     "build": "prisma generate && next build",
     "start": "next start --hostname 0.0.0.0",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "test:e2e": "playwright test",
+    "test": "node scripts/test-database.mjs unit",
+    "test:e2e": "node scripts/test-database.mjs browser",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
     "db:local": "node scripts/local-db.mjs",
@@ -42,14 +42,12 @@
     "@types/react-dom": "^19.2.0",
     "dotenv": "^17.2.0",
     "embedded-postgres": "18.7.0-beta.19",
+    "prettier": "^3.10.1",
     "prisma": "6.19.3",
     "tailwindcss": "^4.1.0",
     "tsx": "^4.20.0",
     "typescript": "^5.9.3",
     "vitest": "^5.1.1"
-  },
-  "prisma": {
-    "seed": "tsx prisma/seed.ts"
   },
   "overrides": {
     "deepmerge-ts": "8.0.2",
