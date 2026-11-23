@@ -1,0 +1,126 @@
+[
+  {
+    "provider": "impeccable",
+    "source": "https://raw.githubusercontent.com/pbakaus/impeccable/c3bb418ee38ee49a6b999b7752c1368f3123a2bd/LICENSE",
+    "sha256": "02bb8c3b4e70190e3986c0404ad2fd8d639b4f534252d82379cc1b502b6d1812",
+    "file": "licenses/impeccable-license"
+  },
+  {
+    "provider": "impeccable",
+    "source": "https://raw.githubusercontent.com/pbakaus/impeccable/c3bb418ee38ee49a6b999b7752c1368f3123a2bd/NOTICE.md",
+    "sha256": "c60a093c2845fd9fb82f9c6f742ece31f379f8190b535309d32d66c45ccffdcb",
+    "file": "licenses/impeccable-notice.md"
+  },
+  {
+    "provider": "uupm",
+    "source": "https://raw.githubusercontent.com/nextlevelbuilder/ui-ux-pro-max-skill/b7d5353e0130feb8c5574ef1251f8a1db1873ccb/LICENSE",
+    "sha256": "738f69dfa83db5c347c678fb9d90e560877059f0de93a327c39001bff92dc014",
+    "file": "licenses/uupm-license"
+  },
+  {
+    "provider": "taste",
+    "source": "https://raw.githubusercontent.com/Leonxlnx/taste-skill/9b4bf937a1f69348126959c15d2f99a73e65699b/LICENSE",
+    "sha256": "4575a543ab88dad12ccea7d97e563d0bce5b448b06072e65d3264497dad326df",
+    "file": "licenses/taste-license"
+  },
+  {
+    "provider": "shadcn",
+    "source": "https://raw.githubusercontent.com/shadcn-ui/ui/8ab27715521cbd4f87ae6886cd989cbb678f6de7/LICENSE.md",
+    "sha256": "1564074e13439397221ffd522e2e504d56561994a23d371aa5e3ad43e4f5423f",
+    "file": "licenses/shadcn-license"
+  },
+  {
+    "provider": "magicui",
+    "source": "https://raw.githubusercontent.com/magicuidesign/magicui/1ac985adca3cdfab9b1739253fd14209687c4e9c/LICENSE.md",
+    "sha256": "0147b84235ed916b8b4e89c1f80655351c5afe7d211b629be61f553a227b34ba",
+    "file": "licenses/magicui-license"
+  },
+  {
+    "provider": "emil",
+    "source": "https://raw.githubusercontent.com/emilkowalski/skills/c8a79627b59d72d764d6ab6f2c87c09a48169833/LICENSE",
+    "sha256": "4ff5bdb7887ec1435c9cab0e8d1a7caee704d894d65c2a008ccc68b1cc2f260b",
+    "file": "licenses/emil-license"
+  },
+  {
+    "provider": "gsap",
+    "source": "https://raw.githubusercontent.com/greensock/gsap-skills/aed9cfd3277740755f6bfc1155c7aa645403b760/LICENSE",
+    "sha256": "51b04b06556662dd817e8f4aa6d06bc7139dc73739e1319a7233cfde3e147b90",
+    "file": "licenses/gsap-license"
+  },
+  {
+    "provider": "expo",
+    "source": "https://raw.githubusercontent.com/expo/skills/a9e5bd3fa00b4e61f632e43f85da73aee1942582/LICENSE",
+    "sha256": "49c5f9c7097c9a940ff663a54c27a4c60e379df6cc2b3052df0d37a09a85df93",
+    "file": "licenses/expo-license"
+  },
+  {
+    "provider": "callstack",
+    "source": "https://raw.githubusercontent.com/callstackincubator/agent-skills/59e9d17446a248b21d86f078fcd0bd2d36db1ca4/LICENSE",
+    "sha256": "6b4d67d192cedc90cabeac71e2fc1e24f158638192b8bf93d639b28bc42b62f1",
+    "file": "licenses/callstack-license"
+  },
+  {
+    "provider": "anthropic",
+    "source": "https://raw.githubusercontent.com/anthropics/skills/ca45fc496a3436251f191354091d557da31c15b5/skills/frontend-design/LICENSE.txt",
+    "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+    "file": "licenses/anthropic-license.txt"
+  },
+  {
+    "provider": "android",
+    "source": "https://raw.githubusercontent.com/android/skills/bf68e2d66a992a1e6aeb7e9263293cc23fcbf475/LICENSE.txt",
+    "sha256": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd",
+    "file": "licenses/android-license.txt"
+  },
+  {
+    "provider": "twostraws",
+    "source": "https://raw.githubusercontent.com/twostraws/SwiftUI-Agent-Skill/f2920b63995263f57b3e198674e89a602efba6d2/LICENSE",
+    "sha256": "b9b479e6df9f27cbc8e7abe91f771b396f3f0fa114d070c7c0b02c820c6b74dc",
+    "file": "licenses/twostraws-license"
+  },
+  {
+    "provider": "apache-license-text",
+    "file": "licenses/apache-2.0.txt",
+    "source": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  },
+  {
+    "provider": "taste",
+    "source": "https://raw.githubusercontent.com/lucide-icons/lucide/e715245d62667c800e7f54c94b1b023692e900a3/LICENSE",
+    "sha256": "b495047bd93a9b06913511076f504daba17d5bbeb3e0650f3bb53a4220329c57",
+    "file": "licenses/taste-lucide-license",
+    "basis": "Iconify lucide@1.2.100 metadata identifies Lucide/ISC. This is the last upstream LICENSE change before its 2026-03-28 publication; includes Feather-derived icons and their MIT notice.",
+    "delivery": "supplemental"
+  },
+  {
+    "provider": "taste",
+    "source": "https://raw.githubusercontent.com/vscode-icons/vscode-icons/8362039960e5d35a75720a2e9830fd47b213059a/LICENSE",
+    "sha256": "c0878418702a1c58790ffbe6b0a4663e62dfd76b693face439a516c80b7514e8",
+    "file": "licenses/taste-vscode-icons-license",
+    "basis": "Iconify vscode-icons@1.2.30 identifies vscode-icons 12.14.0/MIT. Last upstream LICENSE change before its 2025-08-25 publication.",
+    "delivery": "supplemental"
+  },
+  {
+    "provider": "taste",
+    "source": "https://raw.githubusercontent.com/gilbarbara/logos/d6960edc1b7309d392c76e40d3a320df7f9ff85c/LICENSE.txt",
+    "sha256": "36ffd9dc085d529a7e60e1276d73ae5a030b020313e6c5408593a6ae2af39673",
+    "file": "licenses/taste-gilbarbara-license",
+    "basis": "Exact logos commit named in Taste icon-credit manifests; CC0 does not grant trademark rights.",
+    "delivery": "supplemental"
+  },
+  {
+    "provider": "impeccable",
+    "source": "https://raw.githubusercontent.com/ehmo/platform-design-skills/baff03e456864470db3ba8acebc41a003cbfa541/LICENSE",
+    "sha256": "1126322e2cc8d165adc4c792eeb195717de2bcc7b39be1ce77959d78e87ef685",
+    "file": "licenses/ehmo-platform-design-license",
+    "basis": "Original MIT notice for the source identified in Impeccable NOTICE.md. LICENSE has one recorded change, at this repository creation commit. Impeccable does not identify the exact source-content revision.",
+    "delivery": "supplemental"
+  },
+  {
+    "provider": "taste",
+    "source": "https://raw.githubusercontent.com/simple-icons/simple-icons/73f7cb245ff7f2bc9bf6af3ff5d73329071e7420/LICENSE.md",
+    "sha256": "9046848b63a5c92bff14e4accca80bd987e0623b74adf9226ce5198d312b79d5",
+    "file": "licenses/taste-simple-icons-license",
+    "basis": "Exact simple-icons@16.30.0 release gitHead and tarball bytes. CC0 does not grant trademark rights.",
+    "delivery": "supplemental"
+  }
+]

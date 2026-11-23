@@ -1,0 +1,2 @@
+# vCraft — Bát Tràng
+University project INT3306, Fall 2026. Vietnamese digital exhibition and wholesale coordination for pottery. Four roles: public visitor, buyer, approved artisan, village administrator. Fictional demo data is always labeled. Public QR records are workshop declarations, not independent certification. Success is an end-to-end split order with real persisted bids, immutable accepted terms, batch evidence and buyer receipt. No payments or retail checkout.

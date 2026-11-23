@@ -1,0 +1,29 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: vcraft
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-vcraft_dev}
+      POSTGRES_DB: vcraft
+    ports: ["127.0.0.1:54329:5432"]
+    volumes: ["postgres_data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vcraft"]
+      interval: 5s
+      retries: 10
+  app:
+    build: .
+    ports: ["3000:3000"]
+    environment:
+      DATABASE_URL: postgresql://vcraft:${POSTGRES_PASSWORD:-vcraft_dev}@db:5432/vcraft?schema=public
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      BETTER_AUTH_URL: ${APP_URL:-http://localhost:3000}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Set BETTER_AUTH_SECRET in .env}
+      STORAGE_DIR: /app/storage
+    volumes: ["media_data:/app/storage"]
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  postgres_data:
+  media_data:

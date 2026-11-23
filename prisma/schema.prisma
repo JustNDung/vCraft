@@ -1,0 +1,397 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+enum Role {
+  BUYER
+  ARTISAN
+  ADMIN
+}
+enum Approval {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+enum QuoteStatus {
+  DRAFT
+  SENT
+  BIDDING
+  ACCEPTED
+  IN_PRODUCTION
+  DELIVERED
+  CANCELLED
+}
+enum AllocationStatus {
+  ALLOCATED
+  IN_PRODUCTION
+  DISPATCHED
+  DELIVERED
+}
+model User {
+  id String @id
+  name String
+  email String @unique
+  emailVerified Boolean @default(false)
+  image String?
+  role Role @default(BUYER)
+  organization String @default("")
+  phone String @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  sessions Session[]
+  accounts Account[]
+  workshop Workshop?
+  requests QuoteRequest[]
+  notifications Notification[]
+  media MediaAsset[]
+  audits AuditLog[]
+  milestones ProductionMilestone[]
+}
+model Session {
+  id String @id
+  expiresAt DateTime
+  token String @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  @@index([userId])
+}
+model Account {
+  id String @id
+  accountId String
+  providerId String
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  accessToken String?
+  refreshToken String?
+  idToken String?
+  accessTokenExpiresAt DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope String?
+  password String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([userId])
+  @@unique([providerId,accountId])
+}
+model Verification {
+  id String @id
+  identifier String
+  value String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([identifier])
+}
+model Workshop {
+  id String @id @default(cuid())
+  ownerId String @unique
+  owner User @relation(fields:[ownerId],references:[id])
+  name String
+  slug String @unique
+  story String
+  artisan String
+  address String
+  latitude Float
+  longitude Float
+  phone String
+  status Approval @default(PENDING)
+  visitAvailable Boolean @default(false)
+  experienceAvailable Boolean @default(false)
+  manuallyClosed Boolean @default(false)
+  capacity Int @default(1000)
+  demo Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  application WorkshopApplication?
+  openingHours WorkshopOpeningHours[]
+  certificates WorkshopCertificate[]
+  specialties WorkshopSpecialty[]
+  products Product[]
+  batches ProductionBatch[]
+  invitations QuoteInvitation[]
+  bids Bid[]
+  allocations FulfillmentAllocation[]
+  media WorkshopMedia[]
+  @@index([status])
+}
+model WorkshopApplication {
+  id String @id @default(cuid())
+  workshopId String @unique
+  workshop Workshop @relation(fields:[workshopId],references:[id])
+  notes String @default("")
+  submittedAt DateTime @default(now())
+  reviewedAt DateTime?
+  documents ApplicationDocument[]
+}
+model WorkshopOpeningHours {
+  id String @id @default(cuid())
+  workshopId String
+  workshop Workshop @relation(fields:[workshopId],references:[id],onDelete:Cascade)
+  weekday Int
+  openMinute Int
+  closeMinute Int
+  @@unique([workshopId,weekday])
+}
+model WorkshopCertificate {
+  id String @id @default(cuid())
+  workshopId String
+  workshop Workshop @relation(fields:[workshopId],references:[id])
+  title String
+  issuer String
+  issuedAt DateTime
+  assetId String
+  asset MediaAsset @relation(fields:[assetId],references:[id])
+}
+model Category {
+  id String @id @default(cuid())
+  name String @unique
+  slug String @unique
+  active Boolean @default(true)
+  products Product[]
+  specialties WorkshopSpecialty[]
+  requests QuoteRequest[]
+}
+model WorkshopSpecialty {
+  workshopId String
+  categoryId String
+  workshop Workshop @relation(fields:[workshopId],references:[id],onDelete:Cascade)
+  category Category @relation(fields:[categoryId],references:[id])
+  @@id([workshopId,categoryId])
+}
+model Product {
+  id String @id @default(cuid())
+  workshopId String
+  workshop Workshop @relation(fields:[workshopId],references:[id])
+  categoryId String
+  category Category @relation(fields:[categoryId],references:[id])
+  slug String @unique
+  name String
+  description String
+  materials String
+  dimensions String
+  glaze String
+  care String
+  leadDays Int
+  referencePrice Int?
+  published Boolean @default(false)
+  archived Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  batches ProductionBatch[]
+  media ProductMedia[]
+  requests QuoteRequest[]
+  @@index([categoryId,published])
+  @@index([workshopId])
+}
+model MediaAsset {
+  id String @id @default(cuid())
+  ownerId String
+  owner User @relation(fields:[ownerId],references:[id])
+  key String @unique
+  thumbnailKey String
+  width Int
+  height Int
+  mime String
+  private Boolean @default(false)
+  createdAt DateTime @default(now())
+  products ProductMedia[]
+  workshops WorkshopMedia[]
+  milestones MilestoneMedia[]
+  references QuoteMedia[]
+  documents ApplicationDocument[]
+  certificates WorkshopCertificate[]
+  news NewsPost[]
+}
+model ProductMedia {
+  productId String
+  assetId String
+  position Int
+  product Product @relation(fields:[productId],references:[id],onDelete:Cascade)
+  asset MediaAsset @relation(fields:[assetId],references:[id])
+  @@id([productId,assetId])
+}
+model WorkshopMedia {
+  workshopId String
+  assetId String
+  position Int
+  workshop Workshop @relation(fields:[workshopId],references:[id],onDelete:Cascade)
+  asset MediaAsset @relation(fields:[assetId],references:[id])
+  @@id([workshopId,assetId])
+}
+model MilestoneMedia {
+  milestoneId String
+  assetId String
+  position Int
+  milestone ProductionMilestone @relation(fields:[milestoneId],references:[id],onDelete:Cascade)
+  asset MediaAsset @relation(fields:[assetId],references:[id])
+  @@id([milestoneId,assetId])
+}
+model QuoteMedia {
+  quoteId String
+  assetId String
+  position Int
+  quote QuoteRequest @relation(fields:[quoteId],references:[id],onDelete:Cascade)
+  asset MediaAsset @relation(fields:[assetId],references:[id])
+  @@id([quoteId,assetId])
+}
+model ApplicationDocument {
+  applicationId String
+  assetId String
+  application WorkshopApplication @relation(fields:[applicationId],references:[id])
+  asset MediaAsset @relation(fields:[assetId],references:[id])
+  @@id([applicationId,assetId])
+}
+model ProductionBatch {
+  id String @id @default(cuid())
+  workshopId String
+  workshop Workshop @relation(fields:[workshopId],references:[id])
+  productId String
+  product Product @relation(fields:[productId],references:[id])
+  allocationId String?
+  allocation FulfillmentAllocation? @relation(fields:[allocationId],references:[id])
+  internalCode String
+  publicCode String @unique @default(uuid())
+  quantity Int
+  startedAt DateTime
+  completedAt DateTime?
+  published Boolean @default(false)
+  createdAt DateTime @default(now())
+  milestones ProductionMilestone[]
+  @@unique([workshopId,internalCode])
+}
+model ProductionMilestone {
+  id String @id @default(cuid())
+  batchId String
+  batch ProductionBatch @relation(fields:[batchId],references:[id])
+  title String
+  description String
+  occurredAt DateTime
+  position Int
+  creatorId String
+  creator User @relation(fields:[creatorId],references:[id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  media MilestoneMedia[]
+  @@unique([batchId,position])
+}
+model QuoteRequest {
+  id String @id @default(cuid())
+  buyerId String
+  buyer User @relation(fields:[buyerId],references:[id])
+  title String
+  categoryId String
+  category Category @relation(fields:[categoryId],references:[id])
+  productId String?
+  product Product? @relation(fields:[productId],references:[id])
+  preferredWorkshopId String?
+  specifications String
+  quantity Int
+  unit String
+  deliveryDate DateTime
+  biddingDeadline DateTime
+  destination String
+  customization String @default("")
+  budgetMin Int?
+  budgetMax Int?
+  contactName String
+  contactPhone String
+  status QuoteStatus @default(DRAFT)
+  version Int @default(0)
+  acceptanceKey String? @unique
+  proposal Json?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  invitations QuoteInvitation[]
+  bids Bid[]
+  allocations FulfillmentAllocation[]
+  media QuoteMedia[]
+  @@index([buyerId,status])
+}
+model QuoteInvitation {
+  id String @id @default(cuid())
+  quoteId String
+  quote QuoteRequest @relation(fields:[quoteId],references:[id])
+  workshopId String
+  workshop Workshop @relation(fields:[workshopId],references:[id])
+  basis String
+  createdAt DateTime @default(now())
+  @@unique([quoteId,workshopId])
+}
+model Bid {
+  id String @id @default(cuid())
+  quoteId String
+  quote QuoteRequest @relation(fields:[quoteId],references:[id])
+  workshopId String
+  workshop Workshop @relation(fields:[workshopId],references:[id])
+  quantity Int
+  unitPrice Int
+  completionDate DateTime
+  notes String
+  version Int @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  allocations FulfillmentAllocation[]
+  @@unique([quoteId,workshopId])
+}
+model FulfillmentAllocation {
+  id String @id @default(cuid())
+  quoteId String
+  quote QuoteRequest @relation(fields:[quoteId],references:[id])
+  workshopId String
+  workshop Workshop @relation(fields:[workshopId],references:[id])
+  bidId String
+  bid Bid @relation(fields:[bidId],references:[id])
+  quantity Int
+  unitPrice Int
+  completionDate DateTime
+  conditions String
+  status AllocationStatus @default(ALLOCATED)
+  createdAt DateTime @default(now())
+  batches ProductionBatch[]
+  @@unique([quoteId,workshopId])
+}
+model NewsPost {
+  id String @id @default(cuid())
+  title String
+  slug String @unique
+  category String
+  excerpt String
+  body String
+  coverId String?
+  cover MediaAsset? @relation(fields:[coverId],references:[id])
+  published Boolean @default(false)
+  archived Boolean @default(false)
+  pinned Boolean @default(false)
+  publishedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model Notification {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields:[userId],references:[id])
+  message String
+  href String
+  readAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([userId,readAt])
+}
+model AuditLog {
+  id String @id @default(cuid())
+  actorId String
+  actor User @relation(fields:[actorId],references:[id])
+  entity String
+  entityId String
+  action String
+  details Json
+  createdAt DateTime @default(now())
+  @@index([entity,entityId])
+}

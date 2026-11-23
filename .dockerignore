@@ -1,0 +1,10 @@
+node_modules
+.next
+.env
+.data
+.tools
+.agents
+.npm-cache
+storage
+test-results
+playwright-report
