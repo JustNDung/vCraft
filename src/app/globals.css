@@ -2651,6 +2651,82 @@ details > summary {
     transform: none !important;
   }
 }
+.quote-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  list-style: none;
+  margin: 0 0 32px;
+  padding: 0;
+  border-bottom: 1px solid var(--stone);
+}
+.quote-steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 12px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.quote-steps li[aria-current="step"] {
+  color: var(--cobalt);
+  border-bottom: 3px solid var(--cobalt);
+  font-weight: 600;
+}
+.quote-steps li > span {
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.quote-editor {
+  max-width: 960px;
+}
+.quote-editor h2 {
+  font-size: clamp(1.6rem, 3vw, 2.25rem);
+}
+.quote-form-actions {
+  margin-top: 32px;
+}
+.quote-brief {
+  overflow-wrap: anywhere;
+}
+.brief-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  margin: 24px 0 32px;
+}
+.brief-facts dt {
+  color: var(--muted);
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+.brief-facts dd {
+  margin: 0;
+}
+.preserve-lines {
+  white-space: pre-wrap;
+}
+.application-status {
+  max-width: 800px;
+}
+@media (max-width: 600px) {
+  .quote-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-bottom: 24px;
+  }
+  .quote-steps li {
+    padding: 12px 8px;
+    font-size: 13px;
+  }
+  .brief-facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+}
 @media print {
   .site-header,
   .top-strip,

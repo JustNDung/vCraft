@@ -17,14 +17,14 @@ import {
 import { api, Action, DataForm, Field, Confirm, useAction } from "./forms";
 import { authClient } from "./auth-form";
 import { Badge, Empty, PageTitle } from "./ui";
-import { date, money, vietnamInputDateTime } from "@/lib/format";
+import { date, dateTime, money, vietnamInputDateTime } from "@/lib/format";
 import { VillageMap } from "./map";
+import { QuoteEditor } from "./quote-editor";
+import { QuoteBrief } from "./quote-brief";
 const opts = (a: any[]) =>
   a.map((x) => ({ value: x.id, label: x.name || x.title || x.internalCode }));
 const media = (a: any[]) => a?.map((m) => m.assetId) || [];
 const inputDate = (d: string | Date) => new Date(d).toISOString().slice(0, 10);
-const plus = (days: number) =>
-  inputDate(new Date(Date.now() + days * 86400000));
 const text = (name: string, label: string, wide = false): Field => ({
   name,
   label,
@@ -108,7 +108,20 @@ export function Workspace({
         ? "/nghe-nhan"
         : "/tai-khoan";
   const nav =
-    role === "ADMIN" ? adminNav : role === "ARTISAN" ? artisanNav : buyerNav;
+    role === "ADMIN"
+      ? adminNav
+      : role === "ARTISAN"
+        ? !d.workshop || ["PENDING", "REJECTED"].includes(d.workshop.status)
+          ? [
+              ["", "Trạng thái hồ sơ"],
+              ["/ho-so-xuong", "Cập nhật hồ sơ"],
+            ]
+          : d.workshop.status === "SUSPENDED"
+            ? artisanNav.filter(([url]) =>
+                ["", "/lo-san-xuat", "/don-duoc-phan-bo"].includes(url),
+              )
+            : artisanNav
+        : buyerNav;
   const section = path[1] || "";
   const application = path[0] === "dang-ky-nghe-nhan";
   const mismatch = !application && path[0] !== base.slice(1);
@@ -352,171 +365,6 @@ function RequestList({
     <Empty>Chưa có yêu cầu nào. Hãy bắt đầu từ một ý tưởng.</Empty>
   );
 }
-function QuoteEditor({
-  d,
-  query = {},
-  existing,
-}: {
-  d: any;
-  query?: Record<string, string | undefined>;
-  existing?: any;
-}) {
-  const router = useRouter();
-  const [summary, setSummary] = useState<any>(null);
-  const [draft, setDraft] = useState<any>(existing);
-  existing = draft;
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-  const initial = existing
-    ? {
-        ...existing,
-        deliveryDate: inputDate(existing.deliveryDate),
-        biddingDeadline: inputDate(existing.biddingDeadline),
-        referenceIds: media(existing.media),
-      }
-    : {
-        title: "",
-        categoryId: query.category || "",
-        productId: query.product || null,
-        preferredWorkshopId: query.workshop || null,
-        unit: "chiếc",
-        quantity: 500,
-        deliveryDate: plus(30),
-        biddingDeadline: plus(7),
-        contactName: d.me.name,
-        contactPhone: d.me.phone,
-        referenceIds: [],
-      };
-  const fields: Field[] = [
-    text("title", "Tên yêu cầu", true),
-    select(
-      "categoryId",
-      "Loại sản phẩm",
-      d.categories.filter((c: any) => c.active),
-    ),
-    {
-      ...select("productId", "Sản phẩm tham chiếu", d.referenceProducts),
-      required: false,
-    },
-    {
-      ...select("preferredWorkshopId", "Xưởng ưu tiên", d.approvedWorkshops),
-      required: false,
-    },
-    num("quantity", "Tổng số lượng"),
-    text("unit", "Đơn vị"),
-    area("specifications", "Quy cách, chất liệu, kích thước"),
-    {
-      name: "customization",
-      label: "Yêu cầu tùy chỉnh / in logo",
-      type: "textarea",
-      wide: true,
-    },
-    { ...text("deliveryDate", "Ngày cần giao"), type: "date" },
-    { ...text("biddingDeadline", "Hạn nhận báo giá"), type: "date" },
-    text("destination", "Địa điểm giao hàng", true),
-    {
-      name: "budgetMin",
-      label: "Ngân sách tối thiểu (VND)",
-      type: "number",
-      min: 0,
-    },
-    {
-      name: "budgetMax",
-      label: "Ngân sách tối đa (VND)",
-      type: "number",
-      min: 0,
-    },
-    text("contactName", "Người liên hệ"),
-    text("contactPhone", "Số điện thoại"),
-    {
-      name: "referenceIds",
-      label: "Ảnh tham chiếu riêng tư",
-      type: "upload",
-      wide: true,
-    },
-  ];
-  return (
-    <>
-      <PageTitle
-        title={
-          existing ? "Chỉnh sửa yêu cầu" : "Kể cho xưởng về ý tưởng của bạn"
-        }
-        description="Lưu nháp để xem lại thông tin trước khi gửi đến các xưởng."
-      />
-      <div className="step-labels">
-        <span>1. Mô tả yêu cầu</span>
-        <span>2. Xem lại & gửi</span>
-        <span>3. So sánh báo giá</span>
-      </div>
-      {summary ? (
-        <section className="panel">
-          <h2>Xem lại yêu cầu</h2>
-          <h3>{summary.title}</h3>
-          <p>
-            {summary.quantity} {summary.unit} · {summary.destination}
-          </p>
-          <p>{summary.specifications}</p>
-          <p>
-            Hạn báo giá: {date(summary.biddingDeadline)} · Ngày giao:{" "}
-            {date(summary.deliveryDate)}
-          </p>
-          <p className="notice">
-            Các xưởng đã duyệt và cùng chuyên môn sẽ nhận lời mời. Công suất chỉ
-            mang tính tham khảo cho đến khi có báo giá.
-          </p>
-          <div className="button-row">
-            <button className="secondary" onClick={() => setSummary(null)}>
-              Tiếp tục sửa
-            </button>
-            <button
-              disabled={saving}
-              onClick={async () => {
-                setSaving(true);
-                try {
-                  await api(`quotes/${summary.id}/submit`, {});
-                  router.push(`/tai-khoan/yeu-cau-bao-gia/${summary.id}`);
-                } catch (e: any) {
-                  setError(e.message);
-                } finally {
-                  setSaving(false);
-                }
-              }}
-            >
-              {saving ? "Đang gửi…" : "Gửi đến các xưởng phù hợp"}
-            </button>
-            <Link href={`/tai-khoan/yeu-cau-bao-gia/${summary.id}`}>
-              Giữ bản nháp
-            </Link>
-          </div>
-          {error && <p className="error-text">{error}</p>}
-        </section>
-      ) : (
-        <section className="panel">
-          <DataForm
-            endpoint={`quotes${existing ? "/" + existing.id : ""}`}
-            initial={initial}
-            fields={fields}
-            label="Lưu nháp & xem lại"
-            transform={(v) => ({
-              ...v,
-              mediaIds: v.referenceIds,
-              productId: v.productId || null,
-              preferredWorkshopId: v.preferredWorkshopId || null,
-            })}
-            onDone={(v) => {
-              setDraft({
-                ...v,
-                media:
-                  v.mediaIds?.map((assetId: string) => ({ assetId })) || [],
-              });
-              setSummary(v);
-            }}
-          />
-        </section>
-      )}
-    </>
-  );
-}
 function QuoteDetail({ id, d }: { id: string; d: any }) {
   const q = useQuery({
     queryKey: ["quote", id],
@@ -540,37 +388,12 @@ function QuoteDetail({ id, d }: { id: string; d: any }) {
           Giao trước <strong>{date(data.deliveryDate)}</strong>
         </span>
         <span>
-          Nhận báo giá đến <strong>{date(data.biddingDeadline)}</strong>
+          Nhận báo giá đến <strong>{dateTime(data.biddingDeadline)}</strong>
         </span>
       </div>
       <section className="panel">
         <h2>Thông tin đặt hàng</h2>
-        <p>{data.specifications}</p>
-        <p>{data.customization}</p>
-        <p>Giao đến: {data.destination}</p>
-        <p>
-          Liên hệ: {data.contactName} · {data.contactPhone}
-        </p>
-        {(data.budgetMin || data.budgetMax) && (
-          <p>
-            Ngân sách: {money(data.budgetMin || 0)} –{" "}
-            {money(data.budgetMax || 0)}
-          </p>
-        )}
-        <div className="evidence-grid">
-          {data.media.map((m: any) => (
-            <a
-              key={m.assetId}
-              href={`/api/v1/media/${m.assetId}`}
-              target="_blank"
-            >
-              <img
-                src={`/api/v1/media/${m.assetId}?thumb`}
-                alt="Ảnh tham chiếu của người mua"
-              />
-            </a>
-          ))}
-        </div>
+        <QuoteBrief quote={data} />
       </section>
       {data.status === "DRAFT" && !admin && (
         <section className="panel">
@@ -841,10 +664,70 @@ function BidComparison({ q, admin = false }: { q: any; admin?: boolean }) {
     </section>
   );
 }
+function ApplicationStatus({ workshop: w }: { workshop: any }) {
+  const rejected = w?.status === "REJECTED";
+  const suspended = w?.status === "SUSPENDED";
+  return (
+    <>
+      <PageTitle title={w ? "Hồ sơ xưởng của bạn" : "Bắt đầu hồ sơ xưởng"}>
+        {w && <Badge status={w.status} />}
+      </PageTitle>
+      <section className="panel application-status">
+        <h2>
+          {!w
+            ? "Giới thiệu xưởng với làng nghề"
+            : rejected
+              ? "Bổ sung hồ sơ để được xét duyệt lại"
+              : suspended
+                ? "Xưởng đang tạm ngừng"
+                : "Hồ sơ đang được xem xét"}
+        </h2>
+        <p>
+          {!w
+            ? "Chuẩn bị câu chuyện xưởng, chuyên môn và tài liệu xác minh để gửi quản trị viên."
+            : suspended
+              ? "Xưởng chưa thể nhận lời mời hoặc công bố nội dung mới. Các cam kết đã chốt vẫn được lưu và theo dõi."
+              : "Sau khi hồ sơ được duyệt, xưởng có thể giới thiệu sản phẩm, công bố lô sản xuất và nhận lời mời báo giá."}
+        </p>
+        {w?.application?.notes && (
+          <div className="notice">
+            <h3>Ghi chú của quản trị viên</h3>
+            <p className="preserve-lines">{w.application.notes}</p>
+          </div>
+        )}
+        {w?.application?.submittedAt && (
+          <p>Gửi hồ sơ: {dateTime(w.application.submittedAt)}</p>
+        )}
+        {!suspended ? (
+          <Link className="button" href="/nghe-nhan/ho-so-xuong">
+            {!w
+              ? "Tạo hồ sơ xưởng"
+              : rejected
+                ? "Bổ sung & gửi duyệt lại"
+                : "Xem & cập nhật hồ sơ"}
+          </Link>
+        ) : (
+          <Link className="button secondary" href="/nghe-nhan/don-duoc-phan-bo">
+            Xem các cam kết đã chốt
+          </Link>
+        )}
+      </section>
+    </>
+  );
+}
 function Artisan({ d, path }: { d: any; path: string[] }) {
   const s = path[1];
-  if (s === "ho-so-xuong" || !d.workshop) return <WorkshopEditor d={d} />;
   const w = d.workshop;
+  if (!w || ["PENDING", "REJECTED"].includes(w.status)) {
+    if (s === "ho-so-xuong") return <WorkshopEditor d={d} />;
+    return <ApplicationStatus workshop={w} />;
+  }
+  if (s === "ho-so-xuong")
+    return w.status === "SUSPENDED" ? (
+      <ApplicationStatus workshop={w} />
+    ) : (
+      <WorkshopEditor d={d} />
+    );
   if (!s)
     return (
       <>
@@ -857,8 +740,9 @@ function Artisan({ d, path }: { d: any; path: string[] }) {
         {w.status !== "APPROVED" && (
           <p className="notice">
             {w.application?.notes || "Hồ sơ đang chờ quản trị viên xem xét."}{" "}
-            Bạn có thể cập nhật hồ sơ; chỉ xưởng đã duyệt được nhận đơn mới và
-            công bố nội dung.
+            {w.status === "SUSPENDED"
+              ? "Các cam kết đã chốt vẫn được lưu và theo dõi. Liên hệ quản trị viên để được xem xét mở lại xưởng."
+              : "Bạn có thể cập nhật hồ sơ; chỉ xưởng đã duyệt được nhận đơn mới và công bố nội dung."}
           </p>
         )}
         <div className="stat-grid">
@@ -926,17 +810,15 @@ function Artisan({ d, path }: { d: any; path: string[] }) {
           <section className="panel" key={i.id}>
             <Badge status={i.quote.status} />
             <h2>{i.quote.title}</h2>
-            <p>{i.quote.specifications}</p>
-            <p>
-              {i.quote.quantity} {i.quote.unit} · Giao trước{" "}
-              {date(i.quote.deliveryDate)} · Hạn báo giá{" "}
-              {date(i.quote.biddingDeadline)}
-            </p>
-            <p>{i.basis}</p>
-            <p>
-              Liên hệ: {i.quote.contactName} · {i.quote.contactPhone} ·{" "}
-              {i.quote.destination}
-            </p>
+            <QuoteBrief
+              quote={i.quote}
+              workshopName={
+                i.quote.preferredWorkshopId === w.id
+                  ? w.name
+                  : i.quote.preferredWorkshopName
+              }
+            />
+            <p className="notice">{i.basis}</p>
             {["SENT", "BIDDING"].includes(i.quote.status) &&
             new Date(i.quote.biddingDeadline) > new Date() &&
             w.status === "APPROVED" ? (
@@ -1515,7 +1397,7 @@ function Batches({ d, id }: { d: any; id?: string }) {
             {b.milestones.map((m: any) => (
               <details key={m.id}>
                 <summary>
-                  {m.position}. {m.title} · {date(m.occurredAt)}
+                  {m.position}. {m.title} · {dateTime(m.occurredAt)}
                 </summary>
                 <p>{m.description}</p>
                 <MilestoneForm batch={b} existing={m} />

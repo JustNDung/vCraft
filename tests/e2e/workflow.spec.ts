@@ -73,6 +73,20 @@ test("approved artisan → product → split order → batch evidence → public
     experienceAvailable: true,
   });
   expect(workshop.status).toBe("PENDING");
+  const applicationPage = await artisanCtx.newPage();
+  await applicationPage.goto("/nghe-nhan/san-pham");
+  await expect(
+    applicationPage.getByRole("heading", { name: "Hồ sơ đang được xem xét" }),
+  ).toBeVisible();
+  await expect(
+    applicationPage
+      .getByRole("navigation", { name: "Không gian làm việc" })
+      .getByRole("link"),
+  ).toHaveCount(2);
+  await expect(
+    applicationPage.getByRole("button", { name: "Thêm sản phẩm" }),
+  ).toHaveCount(0);
+  await applicationPage.close();
   await login(admin, "admin@vcraft.local");
   await post(admin, `applications/${workshop.id}`, {
     status: "APPROVED",
@@ -109,18 +123,68 @@ test("approved artisan → product → split order → batch evidence → public
   await page.goto("/tai-khoan/yeu-cau-bao-gia/moi");
   await page.getByLabel("Tên yêu cầu").fill(`E2E — 100 cốc ${unique}`);
   await page.getByLabel("Loại sản phẩm").selectOption("cat-0");
-  await page.getByLabel("Tổng số lượng").fill("100");
+  await page.getByLabel("Sản phẩm tham chiếu").selectOption(product.id);
+  await page.getByLabel("Xưởng ưu tiên").selectOption(workshop.id);
   await page
     .getByLabel("Quy cách, chất liệu, kích thước")
     .fill("Cốc gốm 300 ml, in một màu, đóng hộp riêng.");
+  await page
+    .getByLabel("Yêu cầu tùy chỉnh / in logo")
+    .fill("Logo UET màu xanh, duyệt mẫu trước sản xuất.");
+  await page.getByRole("button", { name: "Tiếp tục", exact: true }).click();
+  await page.getByLabel("Tổng số lượng").fill("100");
+  await page.getByLabel("Ngân sách tối thiểu (VND)").fill("7000000");
+  await page.getByLabel("Ngân sách tối đa (VND)").fill("9000000");
   await page.getByLabel("Địa điểm giao hàng").fill("Hà Nội — địa chỉ kiểm thử");
+  await page.getByRole("button", { name: "Tiếp tục", exact: true }).click();
+  await page.getByLabel("Người liên hệ").fill("Người mua kiểm thử");
+  await page.getByLabel("Số điện thoại", { exact: false }).fill("0900000000");
+  await page
+    .getByLabel("Chọn ảnh để tải lên")
+    .setInputFiles("public/images/cup.webp");
+  await expect(
+    page.getByRole("button", { name: "Lưu nháp & xem lại" }),
+  ).toBeEnabled();
   await page.getByRole("button", { name: "Lưu nháp & xem lại" }).click();
   await expect(
     page.getByRole("heading", { name: "Xem lại yêu cầu" }),
   ).toBeVisible();
+  const brief = page.locator(".quote-brief");
+  await expect(brief).toContainText(product.name);
+  await expect(brief).toContainText(name);
+  await expect(brief).toContainText("Logo UET màu xanh");
+  await expect(brief).toContainText("7.000.000");
+  await expect(brief).toContainText("9.000.000");
+  await expect(brief).toContainText("0900000000");
+  await expect(brief).toContainText("giờ Việt Nam");
+  await expect(brief.getByRole("img")).toHaveCount(1);
   await page.getByRole("button", { name: "Gửi đến các xưởng phù hợp" }).click();
   await expect(page).toHaveURL(/yeu-cau-bao-gia\/c[a-z0-9]{15,}$/);
   const id = page.url().split("/").pop()!;
+  const request = await get(buyer, `quotes/${id}`);
+  const referenceId = request.media[0].assetId;
+  const invitationPage = await artisanCtx.newPage();
+  await invitationPage.goto("/nghe-nhan/bao-gia");
+  const invitation = invitationPage.locator("section.panel").filter({
+    has: invitationPage.getByRole("heading", {
+      name: request.title,
+      exact: true,
+    }),
+  });
+  await expect(invitation).toContainText("Logo UET màu xanh");
+  await expect(invitation).toContainText("9.000.000");
+  await expect(
+    invitation.getByRole("img", { name: /Ảnh tham chiếu/ }),
+  ).toBeVisible();
+  expect((await artisan.get(`/api/v1/media/${referenceId}`)).status()).toBe(
+    200,
+  );
+  const outsider = await browser.newContext({ baseURL: origin });
+  expect(
+    (await outsider.request.get(`/api/v1/media/${referenceId}`)).status(),
+  ).toBe(403);
+  await outsider.close();
+  await invitationPage.close();
   await post(artisan, `quotes/${id}/bid`, {
     quantity: 60,
     unitPrice: 75000,
@@ -190,7 +254,7 @@ test("approved artisan → product → split order → batch evidence → public
   await expect(receive).toHaveCount(1);
   await receive.first().click();
   await expect(
-    page.getByText("Đã nhận đủ", { exact: true }).first(),
+    page.locator(".page-title").getByText("Đã nhận đủ", { exact: true }),
   ).toBeVisible();
   expect((await get(buyer, `quotes/${id}`)).status).toBe("DELIVERED");
   await Promise.all(contexts.map((c) => c.close()));

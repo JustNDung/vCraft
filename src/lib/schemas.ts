@@ -17,24 +17,52 @@ const price = z.coerce
   .min(1, "Giá phải lớn hơn 0.")
   .max(1000000000);
 export const mediaIds = z.array(z.string()).max(8, "Tối đa 8 ảnh.").default([]);
-export const quoteSchema = z.object({
-  title: text(5, 200),
-  categoryId: text(),
-  productId: z.string().nullish(),
-  preferredWorkshopId: z.string().nullish(),
-  specifications: text(15, 10000),
-  quantity: qty,
-  unit: text(1, 30),
-  deliveryDate: z.coerce.date(),
-  biddingDeadline: z.coerce.date(),
-  destination: text(5, 500),
-  customization: z.string().max(2000).default(""),
-  budgetMin: z.coerce.number().int().min(0).max(2147483647).nullish(),
-  budgetMax: z.coerce.number().int().min(0).max(2147483647).nullish(),
-  contactName: text(2, 100),
-  contactPhone: text(8, 30),
-  mediaIds,
-});
+export const quoteSchema = z
+  .object({
+    title: text(5, 200),
+    categoryId: z.string().trim().min(1, "Chọn loại sản phẩm."),
+    productId: z.string().nullish(),
+    preferredWorkshopId: z.string().nullish(),
+    specifications: text(15, 10000),
+    quantity: qty,
+    unit: text(1, 30),
+    deliveryDate: z.coerce.date(),
+    biddingDeadline: z.preprocess(
+      (value) =>
+        typeof value === "string" &&
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)
+          ? value + "+07:00"
+          : value,
+      z.coerce.date(),
+    ),
+    destination: text(5, 500),
+    customization: z.string().max(2000).default(""),
+    budgetMin: z.coerce.number().int().min(0).max(2147483647).nullish(),
+    budgetMax: z.coerce.number().int().min(0).max(2147483647).nullish(),
+    contactName: text(2, 100),
+    contactPhone: text(8, 30),
+    mediaIds,
+  })
+  .superRefine((d, ctx) => {
+    if (d.biddingDeadline <= new Date())
+      ctx.addIssue({
+        code: "custom",
+        path: ["biddingDeadline"],
+        message: "Chọn hạn báo giá ở tương lai (giờ Việt Nam).",
+      });
+    if (d.deliveryDate <= d.biddingDeadline)
+      ctx.addIssue({
+        code: "custom",
+        path: ["deliveryDate"],
+        message: "Ngày giao phải sau hạn nhận báo giá.",
+      });
+    if (d.budgetMin != null && d.budgetMax != null && d.budgetMin > d.budgetMax)
+      ctx.addIssue({
+        code: "custom",
+        path: ["budgetMax"],
+        message: "Ngân sách tối đa phải bằng hoặc lớn hơn tối thiểu.",
+      });
+  });
 export const bidSchema = z.object({
   quantity: qty,
   unitPrice: price,

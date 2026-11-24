@@ -1,5 +1,19 @@
 # Kết quả kiểm chứng
 
+## Cập nhật Phase 1 — 24/11/2026
+
+- Quotation form có bốn bước với kiểm tra từng nhóm trường, lựa chọn sản phẩm/xưởng phụ thuộc danh mục và bản xem lại đủ thông tin. Quay lại sửa giữ giá trị đã nhập; bản nháp được ghi sau bước Liên hệ & ảnh, chưa tự lưu các bước chưa hoàn tất.
+- Lời mời nghệ nhân hiển thị đủ quy cách, tùy chỉnh, ngân sách, liên hệ, sản phẩm và ảnh tham chiếu. HTTP kiểm tra ảnh thật trả 200 cho nghệ nhân được mời và 403 cho khách ngoài cuộc.
+- Hồ sơ PENDING/REJECTED có điều hướng và dữ liệu workspace giới hạn; deep link chức năng sản phẩm trả về trạng thái hồ sơ. Lịch sử cam kết của xưởng tạm ngừng vẫn có thể xem và xử lý theo quyền hiện có.
+- Hạn báo giá nhập theo UTC+7, hiển thị giờ Việt Nam; lỗi ngày/hạn/ngân sách và tham chiếu không còn hợp lệ được gắn đúng trường. Mốc truy xuất hiển thị cả giờ sự kiện.
+- Sửa lỗi đăng ký tên ngắn không có thông báo; tên trường và mô tả lỗi được liên kết riêng. Browser-local response interception kiểm tra thông báo 429, 503 và mất mạng, không ngụ ý đã gây rate limit thật.
+- `npm run test`: 20/20 bài thành công trên schema PostgreSQL riêng. `npm run test:e2e`: 6/6 bài thành công, gồm biểu mẫu nhiều bước, ảnh riêng tư, duyệt nghệ nhân, chào giá, phân bổ hai xưởng, ghi lô/QR, gửi và nhận đủ. Production build và typecheck thành công.
+- Hai reviewer độc lập kiểm tra thiết kế và kỹ thuật/accessibility. 21 ảnh Phase 1 ở 390/768/1440 px không tràn ngang; các phát hiện về văn bản tiếng Việt, thông báo chọn loại sản phẩm, nhãn trường và mô tả xưởng tạm ngừng đã sửa và recheck. Ảnh bản xem lại của reviewer dùng fixture chỉ trong trình duyệt; kiểm thử tích hợp ghi/đọc dữ liệu và ảnh thật riêng.
+- `npm run check:design` thành công với Python 3.14, Impeccable 0.1.18 và detector không có phát hiện. Dùng UIUX Orchestrator cho điều phối, frontend-design cho so sánh phương án trong hệ thiết kế hiện có, Impeccable clarify/harden cho biểu mẫu và review độc lập.
+- Không chạy lại Docker hoặc kiểm tra thiết bị thật trong Phase 1. Kết quả Docker/iPhone ở các mục bên dưới thuộc lần kiểm tra trước. Việc kiểm tra iPhone đã được người dùng yêu cầu dừng. Chưa chứng nhận đầy đủ với trình đọc màn hình.
+
+Các mục bên dưới lưu kết quả kiểm tra trước Phase 1.
+
 Ngày kiểm tra 23/11/2026. PostgreSQL thật, dữ liệu ghi bền vững trong thư mục dự án. Bộ test dùng schema riêng để tạo và dọn dữ liệu.
 
 ## Kiểm tra đã thực hiện

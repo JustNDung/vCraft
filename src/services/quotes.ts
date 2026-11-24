@@ -9,6 +9,11 @@ import {
 import { Actor, role, artisan, ownedMedia } from "./policy";
 import { serial, lockQuote, Tx } from "@/persistence/transactions";
 import { Prisma } from "@prisma/client";
+import { ZodError } from "zod";
+function fieldCheck(condition: unknown, field: string, message: string) {
+  if (!condition)
+    throw new ZodError([{ code: "custom", path: [field], message }]);
+}
 export async function audit(
   tx: Tx,
   user: Actor,
@@ -48,12 +53,13 @@ export async function saveQuote(user: Actor, input: unknown, id?: string) {
   const { mediaIds, ...d } = quoteSchema.parse(input);
   validateDates(d);
   await ownedMedia(user, mediaIds, true);
-  check(
+  fieldCheck(
     await db.category.count({ where: { id: d.categoryId, active: true } }),
+    "categoryId",
     "Danh mục không còn hoạt động.",
   );
   if (d.preferredWorkshopId)
-    check(
+    fieldCheck(
       await db.workshop.count({
         where: {
           id: d.preferredWorkshopId,
@@ -61,10 +67,11 @@ export async function saveQuote(user: Actor, input: unknown, id?: string) {
           specialties: { some: { categoryId: d.categoryId } },
         },
       }),
-      "Xưởng tham chiếu không hoạt động trong danh mục này.",
+      "preferredWorkshopId",
+      "Xưởng không còn nhận yêu cầu trong loại sản phẩm này. Hãy chọn lại hoặc bỏ lựa chọn.",
     );
   if (d.productId)
-    check(
+    fieldCheck(
       await db.product.count({
         where: {
           id: d.productId,
@@ -74,7 +81,8 @@ export async function saveQuote(user: Actor, input: unknown, id?: string) {
           workshop: { status: "APPROVED" },
         },
       }),
-      "Sản phẩm tham chiếu không phù hợp.",
+      "productId",
+      "Sản phẩm không còn phù hợp hoặc đã ngừng công bố. Hãy chọn lại hoặc bỏ lựa chọn.",
     );
   return serial(async (tx) => {
     if (id) {

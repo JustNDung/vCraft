@@ -13,7 +13,7 @@ import {
   Users,
 } from "lucide-react";
 import * as queries from "@/services/queries";
-import { date, money } from "@/lib/format";
+import { dateTime, date, money } from "@/lib/format";
 import { ProductCard, WorkshopCard, PageTitle, Empty, Photo } from "./ui";
 import { Gallery } from "./gallery";
 import { VillageMap } from "./map";
@@ -650,7 +650,9 @@ export async function Provenance({ code }: { code: string }) {
         {b.milestones.map((m) => (
           <article key={m.id}>
             <div className="timeline-dot" />
-            <time>{date(m.occurredAt)}</time>
+            <time dateTime={new Date(m.occurredAt).toISOString()}>
+              {dateTime(m.occurredAt)}
+            </time>
             <h2>{m.title}</h2>
             <p>{m.description}</p>
             <div className="evidence-grid">

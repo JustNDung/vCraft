@@ -180,6 +180,7 @@ export async function quoteDetail(user: Actor, id: string) {
     where: { id },
     include: {
       category: true,
+      product: { select: { id: true, name: true, workshopId: true } },
       media,
       invitations: {
         include: {
@@ -218,17 +219,24 @@ export async function quoteDetail(user: Actor, id: string) {
     "Không tìm thấy yêu cầu.",
     404,
   );
+  const preferredWorkshop = q.preferredWorkshopId
+    ? await db.workshop.findUnique({
+        where: { id: q.preferredWorkshopId },
+        select: { name: true },
+      })
+    : null;
   if (user.role === "ARTISAN") {
     const w = await db.workshop.findUnique({ where: { ownerId: user.id } });
     return {
       ...q,
+      preferredWorkshopName: preferredWorkshop?.name,
       bids: q.bids.filter((b) => b.workshopId === w?.id),
       allocations: q.allocations.filter((a) => a.workshopId === w?.id),
       invitations: q.invitations.filter((i) => i.workshopId === w?.id),
       proposal: null,
     };
   }
-  return q;
+  return { ...q, preferredWorkshopName: preferredWorkshop?.name };
 }
 export async function workspace(user: Actor) {
   const [me, categories, notifications] = await Promise.all([
@@ -270,7 +278,11 @@ export async function workspace(user: Actor) {
       }),
       db.workshop.findMany({
         where: { status: "APPROVED" },
-        select: { id: true, name: true },
+        select: {
+          id: true,
+          name: true,
+          specialties: { select: { categoryId: true } },
+        },
         take: 200,
       }),
     ]);
@@ -285,6 +297,15 @@ export async function workspace(user: Actor) {
       },
     });
     if (!workshop) return { ...shared, workshop: null };
+    if (["PENDING", "REJECTED"].includes(workshop.status))
+      return {
+        ...shared,
+        workshop,
+        products: [],
+        batches: [],
+        invitations: [],
+        allocations: [],
+      };
     const [products, batches, invitations, allocations] = await Promise.all([
       db.product.findMany({
         where: { workshopId: workshop.id },
@@ -303,7 +324,14 @@ export async function workspace(user: Actor) {
       db.quoteInvitation.findMany({
         where: { workshopId: workshop.id },
         include: {
-          quote: { include: { bids: { where: { workshopId: workshop.id } } } },
+          quote: {
+            include: {
+              category: true,
+              product: { select: { id: true, name: true, workshopId: true } },
+              media,
+              bids: { where: { workshopId: workshop.id } },
+            },
+          },
         },
         orderBy: { createdAt: "desc" },
         take: 100,
@@ -315,7 +343,32 @@ export async function workspace(user: Actor) {
         take: 100,
       }),
     ]);
-    return { ...shared, workshop, products, batches, invitations, allocations };
+    const preferred = await db.workshop.findMany({
+      where: {
+        id: {
+          in: invitations.flatMap((i) =>
+            i.quote.preferredWorkshopId ? [i.quote.preferredWorkshopId] : [],
+          ),
+        },
+      },
+      select: { id: true, name: true },
+    });
+    return {
+      ...shared,
+      workshop,
+      products,
+      batches,
+      invitations: invitations.map((i) => ({
+        ...i,
+        quote: {
+          ...i.quote,
+          preferredWorkshopName: preferred.find(
+            (w) => w.id === i.quote.preferredWorkshopId,
+          )?.name,
+        },
+      })),
+      allocations,
+    };
   }
   const [
     workshops,

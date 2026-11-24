@@ -1,5 +1,5 @@
 "use client";
-import { useForm } from "react-hook-form";
+import { useForm, type UseFormReturn } from "react-hook-form";
 import { useRef, useState, useId } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { UploadCloud, X, ChevronUp, ChevronDown } from "lucide-react";
@@ -98,7 +98,151 @@ export type Field = {
   hint?: string;
   options?: { value: string; label: string }[];
   wide?: boolean;
+  privateImages?: boolean;
 };
+export function FormFields({
+  fields,
+  form,
+  formId,
+  onUploadPending,
+}: {
+  fields: Field[];
+  form: UseFormReturn<any>;
+  formId: string;
+  onUploadPending?: (pending: boolean) => void;
+}) {
+  return (
+    <div className="form-grid">
+      {fields.map((f) => (
+        <label
+          className={`${f.wide ? "wide" : ""} ${f.type === "checkbox" ? "check-label" : ""}`}
+          key={f.name}
+          htmlFor={`${formId}-${f.name}`}
+        >
+          {f.type !== "checkbox" && (
+            <span id={`${formId}-${f.name}-label`}>
+              {f.label}
+              {f.required && " *"}
+            </span>
+          )}
+          {f.type === "textarea" ? (
+            <textarea
+              id={`${formId}-${f.name}`}
+              aria-labelledby={`${formId}-${f.name}-label`}
+              rows={4}
+              aria-describedby={
+                [
+                  f.hint ? `${formId}-${f.name}-hint` : "",
+                  form.formState.errors[f.name]
+                    ? `${formId}-${f.name}-error`
+                    : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ") || undefined
+              }
+              aria-invalid={!!form.formState.errors[f.name]}
+              {...form.register(f.name, {
+                required: f.required ? "Vui lòng nhập thông tin." : false,
+              })}
+            />
+          ) : f.type === "select" ? (
+            <select
+              aria-labelledby={`${formId}-${f.name}-label`}
+              aria-invalid={!!form.formState.errors[f.name]}
+              aria-describedby={
+                [
+                  f.hint ? `${formId}-${f.name}-hint` : "",
+                  form.formState.errors[f.name]
+                    ? `${formId}-${f.name}-error`
+                    : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ") || undefined
+              }
+              id={`${formId}-${f.name}`}
+              {...form.register(f.name, {
+                required: f.required ? "Vui lòng chọn một mục." : false,
+              })}
+            >
+              <option value="">Chọn…</option>
+              {f.options?.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          ) : f.type === "upload" ? (
+            <UploadControl
+              inputId={`${formId}-${f.name}`}
+              privateImages={
+                f.privateImages ||
+                f.name === "documentIds" ||
+                f.name === "referenceIds"
+              }
+              onPendingChange={onUploadPending}
+              ids={form.watch(f.name) || []}
+              onChange={(ids) =>
+                form.setValue(f.name, ids, { shouldDirty: true })
+              }
+            />
+          ) : (
+            <input
+              id={`${formId}-${f.name}`}
+              aria-labelledby={`${formId}-${f.name}-label`}
+              type={f.type || "text"}
+              min={f.min}
+              max={f.max}
+              aria-describedby={
+                [
+                  f.hint ? `${formId}-${f.name}-hint` : "",
+                  form.formState.errors[f.name]
+                    ? `${formId}-${f.name}-error`
+                    : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ") || undefined
+              }
+              aria-invalid={!!form.formState.errors[f.name]}
+              {...form.register(f.name, {
+                required: f.required ? "Vui lòng nhập thông tin." : false,
+                ...(f.type === "number"
+                  ? {
+                      setValueAs: (v: string) => (v === "" ? null : Number(v)),
+                    }
+                  : {}),
+                ...(f.min && f.type === "number"
+                  ? {
+                      min: {
+                        value: f.min,
+                        message: `Giá trị tối thiểu ${f.min}.`,
+                      },
+                    }
+                  : {}),
+              })}
+            />
+          )}{" "}
+          {f.type === "checkbox" && (
+            <span id={`${formId}-${f.name}-label`}>{f.label}</span>
+          )}
+          {f.hint && (
+            <small id={`${formId}-${f.name}-hint`} className="field-hint">
+              {f.hint}
+            </small>
+          )}
+          {form.formState.errors[f.name] && (
+            <span
+              id={`${formId}-${f.name}-error`}
+              role="alert"
+              className="error-text"
+            >
+              {String(form.formState.errors[f.name]?.message)}
+            </span>
+          )}
+        </label>
+      ))}
+    </div>
+  );
+}
 export function DataForm({
   fields,
   initial = {},
@@ -134,109 +278,7 @@ export function DataForm({
         }
       })}
     >
-      <div className="form-grid">
-        {fields.map((f) => (
-          <label
-            className={`${f.wide ? "wide" : ""} ${f.type === "checkbox" ? "check-label" : ""}`}
-            key={f.name}
-            htmlFor={`${formId}-${f.name}`}
-          >
-            {f.type !== "checkbox" && (
-              <span>
-                {f.label}
-                {f.required && " *"}
-              </span>
-            )}
-            {f.type === "textarea" ? (
-              <textarea
-                id={`${formId}-${f.name}`}
-                rows={4}
-                aria-describedby={
-                  form.formState.errors[f.name]
-                    ? `${formId}-${f.name}-error`
-                    : undefined
-                }
-                aria-invalid={!!form.formState.errors[f.name]}
-                {...form.register(f.name, {
-                  required: f.required ? "Vui lòng nhập thông tin." : false,
-                })}
-              />
-            ) : f.type === "select" ? (
-              <select
-                aria-invalid={!!form.formState.errors[f.name]}
-                aria-describedby={
-                  form.formState.errors[f.name]
-                    ? `${formId}-${f.name}-error`
-                    : undefined
-                }
-                id={`${formId}-${f.name}`}
-                {...form.register(f.name, {
-                  required: f.required ? "Vui lòng chọn một mục." : false,
-                })}
-              >
-                <option value="">Chọn…</option>
-                {f.options?.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            ) : f.type === "upload" ? (
-              <UploadControl
-                inputId={`${formId}-${f.name}`}
-                privateImages={
-                  f.name === "documentIds" || f.name === "referenceIds"
-                }
-                ids={form.watch(f.name) || []}
-                onChange={(ids) =>
-                  form.setValue(f.name, ids, { shouldDirty: true })
-                }
-              />
-            ) : (
-              <input
-                id={`${formId}-${f.name}`}
-                type={f.type || "text"}
-                min={f.min}
-                max={f.max}
-                aria-describedby={
-                  form.formState.errors[f.name]
-                    ? `${formId}-${f.name}-error`
-                    : undefined
-                }
-                aria-invalid={!!form.formState.errors[f.name]}
-                {...form.register(f.name, {
-                  required: f.required ? "Vui lòng nhập thông tin." : false,
-                  ...(f.type === "number"
-                    ? {
-                        setValueAs: (v: string) =>
-                          v === "" ? null : Number(v),
-                      }
-                    : {}),
-                  ...(f.min && f.type === "number"
-                    ? {
-                        min: {
-                          value: f.min,
-                          message: `Giá trị tối thiểu ${f.min}.`,
-                        },
-                      }
-                    : {}),
-                })}
-              />
-            )}{" "}
-            {f.type === "checkbox" && <span>{f.label}</span>}
-            {f.hint && <small className="field-hint">{f.hint}</small>}
-            {form.formState.errors[f.name] && (
-              <span
-                id={`${formId}-${f.name}-error`}
-                role="alert"
-                className="error-text"
-              >
-                {String(form.formState.errors[f.name]?.message)}
-              </span>
-            )}
-          </label>
-        ))}
-      </div>
+      <FormFields fields={fields} form={form} formId={formId} />
       {children}
       {m.isError && (
         <p role="alert" className="notice error">
@@ -259,8 +301,10 @@ export function UploadControl({
   onChange,
   privateImages = false,
   inputId,
+  onPendingChange,
 }: {
   inputId?: string;
+  onPendingChange?: (pending: boolean) => void;
   ids: string[];
   onChange: (ids: string[]) => void;
   privateImages?: boolean;
@@ -276,6 +320,7 @@ export function UploadControl({
       return;
     }
     setPending(true);
+    onPendingChange?.(true);
     setError("");
     const data = new FormData();
     Array.from(f).forEach((x) => data.append("files", x));
@@ -287,6 +332,7 @@ export function UploadControl({
       setError(e.message);
     } finally {
       setPending(false);
+      onPendingChange?.(false);
       if (ref.current) ref.current.value = "";
     }
   }

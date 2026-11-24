@@ -3,8 +3,8 @@
 1. Mở trang chủ, bộ sưu tập, hồ sơ Gốm Nhà Lâm và bản đồ. Chọn sản phẩm và xem giá tham khảo. Giới thiệu dữ liệu hư cấu và ảnh tư liệu.
 2. Đăng nhập admin@vcraft.local, vào /quan-tri/nghe-nhan. Duyệt Gốm Bên Sông bằng ghi chú cụ thể.
 3. Đăng nhập artisan6@vcraft.local. Cập nhật câu chuyện, tọa độ, giờ mở cửa, ảnh xưởng. Tạo và công bố sản phẩm cốc trong danh mục Cốc & ly.
-4. Đăng nhập buyer@vcraft.local. Tạo yêu cầu 100 cốc, hạn báo giá trong 7 ngày và hạn giao trong 30 ngày. Lưu, xem lại, gửi. Xem cơ sở ghép xưởng.
-5. Với artisan1 và artisan2, mở lời mời. Chào lần lượt 60 và 50 cốc, giá 75.000 và 80.000 VND. Hoàn thành trước hạn giao.
+4. Đăng nhập buyer@vcraft.local. Tạo yêu cầu theo bốn bước: Ý tưởng sản phẩm → Số lượng & thời hạn → Liên hệ & ảnh → Xem lại yêu cầu. Chọn 100 cốc, hạn báo giá trong 7 ngày với giờ đóng nhận cụ thể theo giờ Việt Nam, ngày giao trong 30 ngày. Thêm ảnh tham chiếu riêng tư, lưu nháp và kiểm tra đủ quy cách, tùy chỉnh, ngân sách, liên hệ, ảnh trước khi gửi. Xem cơ sở ghép xưởng.
+5. Với artisan1 và artisan2, mở lời mời và xem đầy đủ yêu cầu cùng ảnh tham chiếu được cấp quyền. Chào lần lượt 60 và 50 cốc, giá 75.000 và 80.000 VND. Hoàn thành trước hạn giao.
 6. Người mua chọn 60 và 40 cốc. Kiểm tra tổng 100 và giá trị 7.700.000 VND, mở xác nhận và chốt. Có thể trình diễn lỗi khi tổng số lượng thiếu hoặc vượt.
 7. Mỗi nghệ nhân bắt đầu sản xuất. Tạo lô gắn với đúng phân bổ, ghi mốc theo thời gian, tải ảnh minh họa và công bố lô. Tải QR và xem nhãn in.
 8. Dùng cửa sổ ẩn danh mở URL truy xuất. Thấy sản phẩm, xưởng, số lượng, ngày và dòng thời gian. Mở mã /truy-xuat/bat-trang-demo-4 để minh họa lô chưa công bố.

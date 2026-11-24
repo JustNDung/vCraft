@@ -14,6 +14,12 @@ export const date = (d: string | Date) =>
     dateStyle: "medium",
     timeZone: "Asia/Ho_Chi_Minh",
   }).format(new Date(d));
+export const dateTime = (d: string | Date) =>
+  new Intl.DateTimeFormat("vi-VN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Ho_Chi_Minh",
+  }).format(new Date(d)) + " (giờ Việt Nam)";
 export const labels: Record<string, string> = {
   DRAFT: "Bản nháp",
   SENT: "Đã gửi",

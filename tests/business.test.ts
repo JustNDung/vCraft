@@ -3,7 +3,8 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { db } from "../src/lib/db";
 import * as quotes from "../src/services/quotes";
 import * as content from "../src/services/content";
-import { publicBatch } from "../src/services/queries";
+import { publicBatch, workspace } from "../src/services/queries";
+import { quoteSchema } from "../src/lib/schemas";
 import { upload, readableMedia } from "../src/services/media";
 import { isOpen } from "../src/lib/format";
 import type { Actor } from "../src/services/policy";
@@ -91,6 +92,60 @@ afterAll(async () => {
   await db.$disconnect();
 });
 describe("Server permissions and request state machine", () => {
+  it("interprets quotation cutoffs as Vietnam time and attaches cross-field errors", () => {
+    const local = day(7).toISOString().slice(0, 16);
+    const values = {
+      title: "Cốc gốm hội nghị",
+      categoryId: "cat-0",
+      quantity: 100,
+      unit: "chiếc",
+      specifications: "Cốc gốm 300 ml, in logo xanh, đóng hộp riêng.",
+      biddingDeadline: local,
+      deliveryDate: day(30),
+      destination: "Hà Nội — kiểm thử",
+      contactName: "Người mua",
+      contactPhone: "0900000000",
+    };
+    expect(quoteSchema.parse(values).biddingDeadline.toISOString()).toBe(
+      new Date(local + "+07:00").toISOString(),
+    );
+    const invalid = quoteSchema.safeParse({
+      ...values,
+      biddingDeadline: day(-1),
+      deliveryDate: day(-2),
+      budgetMin: 100,
+      budgetMax: 0,
+    });
+    expect(invalid.success).toBe(false);
+    if (!invalid.success)
+      expect(Object.keys(invalid.error.flatten().fieldErrors)).toEqual(
+        expect.arrayContaining([
+          "biddingDeadline",
+          "deliveryDate",
+          "budgetMax",
+        ]),
+      );
+  });
+  it("limits a pending artisan workspace to application information", async () => {
+    const result = await workspace(artisan(6));
+    expect("workshop" in result && result.workshop?.status).toBe("PENDING");
+    for (const key of ["products", "batches", "invitations", "allocations"])
+      expect((result as any)[key]).toEqual([]);
+  });
+  it("returns field-specific errors for stale quotation references", async () => {
+    const q = await draft();
+    for (const [field, value] of [
+      ["categoryId", "missing-category"],
+      ["productId", "missing-product"],
+      ["preferredWorkshopId", "missing-workshop"],
+    ]) {
+      await expect(
+        quotes.saveQuote(buyer, { ...q, [field]: value }, q.id),
+      ).rejects.toMatchObject({
+        issues: [expect.objectContaining({ path: [field] })],
+      });
+    }
+  });
   it("rejects non-buyers and cross-owner edits", async () => {
     await expect(quotes.saveQuote(artisan(), {})).rejects.toMatchObject({
       status: 403,
