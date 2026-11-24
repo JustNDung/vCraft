@@ -1,5 +1,16 @@
 # Kết quả kiểm chứng
 
+## Cập nhật Phase 2 — 24/11/2026
+
+- Thêm API phân trang phía máy chủ cho 9 danh sách: yêu cầu báo giá, lời mời, phân bổ, sản phẩm, lô, hồ sơ nghệ nhân, tin cộng đồng, nhật ký và thông báo. Mỗi trang 10 bản ghi; tìm kiếm, trạng thái, sắp xếp và trang nằm trong URL. Quyền vai trò/sở hữu được áp dụng trước khi đếm và đọc dữ liệu.
+- Dashboard dùng số đếm database, lời mời còn hạn và cam kết gần nhất. Mỗi lời mời xem trước mở đúng hồ sơ chi tiết bằng một liên kết. Quản trị mặc định xem PENDING, mở tài liệu/quyết định theo từng hồ sơ. Hàng đợi điều phối tìm được yêu cầu cũ ngoài 100 bản ghi mới nhất.
+- So sánh báo giá đứng trước thông tin bổ trợ. Bảng dùng table/th/td, chuyển bố cục trên màn hình nhỏ, tổng phân bổ bám khi cuộn. Lỗi vượt số lượng/không nguyên/không đủ điều kiện hiện theo xưởng; chưa hợp lệ thì không mở được xác nhận. Giữ kiểm tra và giao dịch nguyên tử ở máy chủ.
+- Bộ lọc catalog hiện từng chip có thể xóa khi phần điều khiển đang đóng. Xóa bộ lọc giữ cách sắp xếp và đặt lại trang; URL có trang vượt số kết quả được đưa về trang hợp lệ khi truy vấn.
+- `npm run test`: 27/27 bài thành công. Fixture riêng kiểm tra 105 yêu cầu thuộc chủ sở hữu, 55 thông báo và 105 lô để truy cập ngoài giới hạn cũ; không ghi fixture vào dữ liệu trình diễn chính.
+- `npm run test:e2e`: toàn bộ 11/11 bài thành công. Kiểm tra thêm 2/2 bài bị tác động sau chỉnh sửa về tổng trên mobile/lỗi bộ lọc và 1/1 bài sau khi chuyển focus về đầu kết quả lúc phân trang. Có ghi thật 21 yêu cầu vào schema test để xác minh 10/10/1 bản ghi, lịch sử trình duyệt, one-tap lời mời, pending-first admin và tổng 5.000 sản phẩm. Luồng chốt hai xưởng → sản xuất → QR → nhận đủ của Phase 1 tiếp tục thành công.
+- Production build, TypeScript và `npm run check:design` thành công. Hai context review độc lập đã gửi quan sát và ghi ảnh/JSON; kết quả kỹ thuật có 21 mẫu ở 390/768/1440 px, không tràn ngang, thiếu nhãn, trùng ID hoặc lỗi JavaScript trong các mẫu. Context review dừng do giới hạn lượt dùng trước khi xuất báo cáo cuối; agent chính đã đọc dữ liệu/ảnh và hoàn tất kiểm tra cùng các bài test. Không coi đây là chứng nhận accessibility toàn diện.
+- UIUX Orchestrator điều phối scoped improvement; frontend-design so sánh phương án trong hệ thiết kế hiện có; Impeccable layout/distill/harden phục vụ thứ bậc nhiệm vụ, disclosure và validation. Bộ công cụ Python/Impeccable đã chạy được. Không chạy lại Docker hoặc thiết bị thật trong Phase 2; iPhone vẫn được loại khỏi phạm vi theo yêu cầu người dùng.
+
 ## Cập nhật Phase 1 — 24/11/2026
 
 - Quotation form có bốn bước với kiểm tra từng nhóm trường, lựa chọn sản phẩm/xưởng phụ thuộc danh mục và bản xem lại đủ thông tin. Quay lại sửa giữ giá trị đã nhập; bản nháp được ghi sau bước Liên hệ & ảnh, chưa tự lưu các bước chưa hoàn tất.

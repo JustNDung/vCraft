@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { RichText } from "./rich-text";
 import { CatalogFilters } from "./catalog-filters";
+import "./catalog-filters.css";
 import { notFound } from "next/navigation";
 import {
   ArrowUpRight,
@@ -11,6 +12,7 @@ import {
   Flame,
   Clock,
   Users,
+  X,
 } from "lucide-react";
 import * as queries from "@/services/queries";
 import { dateTime, date, money } from "@/lib/format";
@@ -290,13 +292,57 @@ export async function Catalog({
     s.set("page", String(p));
     return `/san-pham?${s}`;
   };
+  const filters = [
+    ...(params.q
+      ? [{ key: "q", label: "Từ khóa", value: params.q.slice(0, 200) }]
+      : []),
+    ...(params.category
+      ? [
+          {
+            key: "category",
+            label: "Danh mục",
+            value:
+              categories.find((c) => c.id === params.category)?.name ||
+              "Danh mục đã chọn",
+          },
+        ]
+      : []),
+    ...(params.workshop
+      ? [
+          {
+            key: "workshop",
+            label: "Xưởng",
+            value:
+              workshops.find((w) => w.id === params.workshop)?.name ||
+              "Xưởng đã chọn",
+          },
+        ]
+      : []),
+    ...(Number(params.maxPrice) > 0
+      ? [
+          {
+            key: "maxPrice",
+            label: "Giá tối đa",
+            value: money(
+              Math.min(2147483647, Math.floor(Number(params.maxPrice))),
+            ),
+          },
+        ]
+      : []),
+  ];
+  const withoutFilters = (keys: string[]) => {
+    const s = new URLSearchParams(search);
+    keys.forEach((key) => s.delete(key));
+    s.delete("page");
+    return `/san-pham${s.size ? `?${s}` : ""}`;
+  };
   return (
     <div className="container">
       <PageTitle
         title="Bộ sưu tập gốm"
         description="Từ bàn xoay của người thợ đến những góc nhỏ trong đời sống."
       />
-      <CatalogFilters>
+      <CatalogFilters key={search.toString()} activeCount={filters.length}>
         <form action="/san-pham" className="filter-row">
           <label>
             Tìm sản phẩm
@@ -349,11 +395,40 @@ export async function Catalog({
           <button>Tìm gốm</button>
         </form>
       </CatalogFilters>
-      <div className="results-line">
+      {filters.length > 0 && (
+        <nav
+          className="catalog-active-filters"
+          aria-label="Bộ lọc đang áp dụng"
+        >
+          <ul>
+            {filters.map((filter) => (
+              <li key={filter.key}>
+                <Link
+                  className="catalog-filter-chip"
+                  href={withoutFilters([filter.key])}
+                  aria-label={`Bỏ bộ lọc ${filter.label}: ${filter.value}`}
+                >
+                  <span>
+                    {filter.label}: <strong>{filter.value}</strong>
+                  </span>
+                  <X size={16} aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+      <div className="results-line catalog-results-line">
         <p>
           {total} tác phẩm{params.q && ` cho “${params.q}”`}
         </p>
-        <Link href="/san-pham">Xóa bộ lọc</Link>
+        {filters.length > 0 && (
+          <Link
+            href={withoutFilters(["q", "category", "workshop", "maxPrice"])}
+          >
+            Xóa tất cả bộ lọc
+          </Link>
+        )}
       </div>
       {items.length ? (
         <div className="product-grid">

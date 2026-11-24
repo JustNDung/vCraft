@@ -1,6 +1,12 @@
 "use client";
 import { useEffect, useRef } from "react";
-export function CatalogFilters({ children }: { children: React.ReactNode }) {
+export function CatalogFilters({
+  children,
+  activeCount = 0,
+}: {
+  children: React.ReactNode;
+  activeCount?: number;
+}) {
   const disclosure = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const mobile = matchMedia("(max-width: 600px)");
@@ -13,7 +19,14 @@ export function CatalogFilters({ children }: { children: React.ReactNode }) {
   }, []);
   return (
     <details ref={disclosure} className="catalog-filters" open>
-      <summary>Tìm kiếm và bộ lọc</summary>
+      <summary>
+        Tìm kiếm và bộ lọc
+        {activeCount > 0 && (
+          <span className="catalog-filter-count">
+            {activeCount} đang áp dụng
+          </span>
+        )}
+      </summary>
       {children}
     </details>
   );

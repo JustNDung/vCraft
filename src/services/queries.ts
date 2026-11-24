@@ -104,7 +104,7 @@ export async function publicNews(slug?: string) {
   });
 }
 export async function catalog(params: URLSearchParams) {
-  const page = Math.max(
+  const requestedPage = Math.max(
     1,
     Math.min(10000, Math.floor(Number(params.get("page"))) || 1),
   );
@@ -146,16 +146,15 @@ export async function catalog(params: URLSearchParams) {
       : params.get("sort") === "name"
         ? { name: "asc" }
         : { createdAt: "desc" };
-  const [items, total] = await Promise.all([
-    db.product.findMany({
-      where,
-      include: productInclude,
-      take: 12,
-      skip: (page - 1) * 12,
-      orderBy,
-    }),
-    db.product.count({ where }),
-  ]);
+  const total = await db.product.count({ where });
+  const page = Math.min(requestedPage, Math.max(1, Math.ceil(total / 12)));
+  const items = await db.product.findMany({
+    where,
+    include: productInclude,
+    take: 12,
+    skip: (page - 1) * 12,
+    orderBy: [orderBy, { id: "asc" }],
+  });
   return { items, total, page };
 }
 export async function publicBatch(code: string) {
@@ -239,26 +238,28 @@ export async function quoteDetail(user: Actor, id: string) {
   return { ...q, preferredWorkshopName: preferredWorkshop?.name };
 }
 export async function workspace(user: Actor) {
-  const [me, categories, notifications] = await Promise.all([
-    db.user.findUniqueOrThrow({
-      where: { id: user.id },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        role: true,
-        organization: true,
-        phone: true,
-      },
-    }),
-    db.category.findMany({ orderBy: { name: "asc" } }),
-    db.notification.findMany({
-      where: { userId: user.id },
-      orderBy: { createdAt: "desc" },
-      take: 50,
-    }),
-  ]);
-  const shared = { me, categories, notifications };
+  const [me, categories, notifications, unreadNotifications] =
+    await Promise.all([
+      db.user.findUniqueOrThrow({
+        where: { id: user.id },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          role: true,
+          organization: true,
+          phone: true,
+        },
+      }),
+      db.category.findMany({ orderBy: { name: "asc" } }),
+      db.notification.findMany({
+        where: { userId: user.id },
+        orderBy: { createdAt: "desc" },
+        take: 50,
+      }),
+      db.notification.count({ where: { userId: user.id, readAt: null } }),
+    ]);
+  const shared = { me, categories, notifications, unreadNotifications };
   if (user.role === "BUYER") {
     const requests = await db.quoteRequest.findMany({
       where: { buyerId: user.id },
@@ -286,7 +287,35 @@ export async function workspace(user: Actor) {
         take: 200,
       }),
     ]);
-    return { ...shared, requests, referenceProducts, approvedWorkshops };
+    const active = ["SENT", "BIDDING", "ACCEPTED", "IN_PRODUCTION"] as const;
+    const [requestTotal, activeRequests, deliveredRequests, requestsPreview] =
+      await Promise.all([
+        db.quoteRequest.count({ where: { buyerId: user.id } }),
+        db.quoteRequest.count({
+          where: { buyerId: user.id, status: { in: [...active] } },
+        }),
+        db.quoteRequest.count({
+          where: { buyerId: user.id, status: "DELIVERED" },
+        }),
+        db.quoteRequest.findMany({
+          where: { buyerId: user.id, status: { in: [...active] } },
+          include: { _count: { select: { bids: true, allocations: true } } },
+          orderBy: [{ deliveryDate: "asc" }, { id: "asc" }],
+          take: 3,
+        }),
+      ]);
+    return {
+      ...shared,
+      requests,
+      referenceProducts,
+      approvedWorkshops,
+      overview: {
+        requests: requestTotal,
+        activeRequests,
+        deliveredRequests,
+        requestsPreview,
+      },
+    };
   }
   if (user.role === "ARTISAN") {
     const workshop = await db.workshop.findUnique({
@@ -305,6 +334,13 @@ export async function workspace(user: Actor) {
         batches: [],
         invitations: [],
         allocations: [],
+        overview: {
+          openInvitations: 0,
+          activeAllocations: 0,
+          publishedBatches: 0,
+          invitationsPreview: [],
+          allocationsPreview: [],
+        },
       };
     const [products, batches, invitations, allocations] = await Promise.all([
       db.product.findMany({
@@ -353,6 +389,43 @@ export async function workspace(user: Actor) {
       },
       select: { id: true, name: true },
     });
+    const open: Prisma.QuoteInvitationWhereInput = {
+      workshopId: workshop.id,
+      quote:
+        workshop.status === "APPROVED"
+          ? {
+              status: { in: ["SENT", "BIDDING"] },
+              biddingDeadline: { gt: new Date() },
+            }
+          : { id: "" },
+    };
+    const [
+      openInvitations,
+      activeAllocations,
+      publishedBatches,
+      invitationsPreview,
+      allocationsPreview,
+    ] = await Promise.all([
+      db.quoteInvitation.count({ where: open }),
+      db.fulfillmentAllocation.count({
+        where: { workshopId: workshop.id, status: { not: "DELIVERED" } },
+      }),
+      db.productionBatch.count({
+        where: { workshopId: workshop.id, published: true },
+      }),
+      db.quoteInvitation.findMany({
+        where: open,
+        include: { quote: true },
+        orderBy: [{ quote: { biddingDeadline: "asc" } }, { id: "asc" }],
+        take: 3,
+      }),
+      db.fulfillmentAllocation.findMany({
+        where: { workshopId: workshop.id, status: { not: "DELIVERED" } },
+        include: { quote: true, batches: true },
+        orderBy: [{ completionDate: "asc" }, { id: "asc" }],
+        take: 3,
+      }),
+    ]);
     return {
       ...shared,
       workshop,
@@ -368,6 +441,13 @@ export async function workspace(user: Actor) {
         },
       })),
       allocations,
+      overview: {
+        openInvitations,
+        activeAllocations,
+        publishedBatches,
+        invitationsPreview,
+        allocationsPreview,
+      },
     };
   }
   const [
@@ -378,6 +458,8 @@ export async function workspace(user: Actor) {
     productCount,
     requestCount,
     userCount,
+    pendingWorkshops,
+    routingRequestsPreview,
   ] = await Promise.all([
     db.workshop.findMany({
       include: {
@@ -407,6 +489,21 @@ export async function workspace(user: Actor) {
     db.product.count(),
     db.quoteRequest.count(),
     db.user.count(),
+    db.workshop.count({ where: { status: "PENDING" } }),
+    db.quoteRequest.findMany({
+      where: {
+        status: { in: ["SENT", "BIDDING"] },
+        biddingDeadline: { gt: new Date() },
+        bids: { none: {} },
+      },
+      include: {
+        _count: {
+          select: { bids: true, invitations: true, allocations: true },
+        },
+      },
+      orderBy: [{ biddingDeadline: "asc" }, { id: "asc" }],
+      take: 3,
+    }),
   ]);
   return {
     ...shared,
@@ -414,6 +511,12 @@ export async function workspace(user: Actor) {
     requests,
     news,
     audits,
-    stats: { products: productCount, requests: requestCount, users: userCount },
+    routingRequestsPreview,
+    stats: {
+      products: productCount,
+      requests: requestCount,
+      users: userCount,
+      pendingWorkshops,
+    },
   };
 }

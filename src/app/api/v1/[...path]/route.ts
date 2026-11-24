@@ -7,6 +7,7 @@ import { Actor } from "@/services/policy";
 import * as quotes from "@/services/quotes";
 import * as content from "@/services/content";
 import * as queries from "@/services/queries";
+import { workspaceList } from "@/services/workspace-lists";
 import { upload, readableMedia } from "@/services/media";
 import { storage } from "@/storage/local";
 import QRCode from "qrcode";
@@ -104,6 +105,8 @@ async function handle(
     let result: unknown;
     if (!mutation) {
       if (resource === "workspace") result = await queries.workspace(user);
+      else if (resource === "workspace-list")
+        result = await workspaceList(user, req.nextUrl.searchParams);
       else if (resource === "quotes" && id)
         result = await queries.quoteDetail(user, id);
       else throw new AppError(404, "Không tìm thấy dữ liệu.");

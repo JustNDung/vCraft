@@ -12,3 +12,5 @@
 10. Mở thông báo của hai vai trò và nhật ký quản trị để đối chiếu.
 
 Các yêu cầu demo có sẵn ở trạng thái nháp, đã gửi, đang báo giá, đã chốt, đang sản xuất và đã nhận đủ. Yêu cầu /tai-khoan/yeu-cau-bao-gia/demo-bidding có phương án 2.000 + 1.500 + 1.500 cốc để trình diễn nhanh.
+
+Phase 2: ở tổng quan nghệ nhân, bấm một lời mời trong “Lời mời cần phản hồi” để mở đúng yêu cầu. Các danh sách có tìm kiếm/trạng thái/sắp xếp và phân trang giữ trong URL; dùng Quay lại của trình duyệt để kiểm tra vị trí cũ. Admin mặc định thấy hồ sơ chờ duyệt, chọn “Tất cả” để xem lịch sử. Trên điện thoại, xóa từng chip catalog khi bộ lọc đang đóng. Trong so sánh báo giá, thử vượt số lượng một xưởng để thấy lỗi; chọn đủ 5.000 mới mở xác nhận.

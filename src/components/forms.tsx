@@ -412,12 +412,14 @@ export function Confirm({
   children,
   onConfirm,
   pending = false,
+  disabled = false,
 }: {
   trigger: string;
   title: string;
   children: React.ReactNode;
   onConfirm: () => Promise<unknown>;
   pending?: boolean;
+  disabled?: boolean;
 }) {
   const titleId = useId();
   const ref = useRef<HTMLDialogElement>(null);
@@ -425,6 +427,7 @@ export function Confirm({
   return (
     <>
       <button
+        disabled={disabled || pending}
         onClick={() => {
           setError("");
           ref.current?.showModal();

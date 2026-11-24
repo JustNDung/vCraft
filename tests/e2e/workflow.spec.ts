@@ -171,6 +171,7 @@ test("approved artisan → product → split order → batch evidence → public
       exact: true,
     }),
   });
+  await invitation.locator("details > summary").click();
   await expect(invitation).toContainText("Logo UET màu xanh");
   await expect(invitation).toContainText("9.000.000");
   await expect(

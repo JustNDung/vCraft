@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import {
@@ -17,10 +17,46 @@ import {
 import { api, Action, DataForm, Field, Confirm, useAction } from "./forms";
 import { authClient } from "./auth-form";
 import { Badge, Empty, PageTitle } from "./ui";
-import { date, dateTime, money, vietnamInputDateTime } from "@/lib/format";
+import {
+  date,
+  dateTime,
+  money,
+  vietnamInputDateTime,
+  labels,
+} from "@/lib/format";
 import { VillageMap } from "./map";
 import { QuoteEditor } from "./quote-editor";
 import { QuoteBrief } from "./quote-brief";
+import { WorkspaceList } from "./workspace-list";
+import { BidComparison } from "./bid-comparison";
+const allStatus = { value: "all", label: "Tất cả" };
+const stateOptions = (states: string[]) => [
+  allStatus,
+  ...states.map((value) => ({ value, label: labels[value] || value })),
+];
+const quoteStatuses = stateOptions([
+  "DRAFT",
+  "SENT",
+  "BIDDING",
+  "ACCEPTED",
+  "IN_PRODUCTION",
+  "DELIVERED",
+  "CANCELLED",
+]);
+const publicationStatuses = [
+  allStatus,
+  { value: "published", label: "Đã công bố" },
+  { value: "draft", label: "Bản nháp" },
+];
+const archiveStatuses = [
+  ...publicationStatuses,
+  { value: "archived", label: "Đã lưu trữ" },
+];
+const invitationStatuses = [
+  { value: "open", label: "Đang nhận báo giá" },
+  { value: "closed", label: "Đã đóng" },
+  allStatus,
+];
 const opts = (a: any[]) =>
   a.map((x) => ({ value: x.id, label: x.name || x.title || x.internalCode }));
 const media = (a: any[]) => a?.map((m) => m.assetId) || [];
@@ -57,11 +93,11 @@ const buyerNav = [
 ];
 const artisanNav = [
   ["", "Tổng quan"],
-  ["/ho-so-xuong", "Hồ sơ xưởng"],
-  ["/san-pham", "Sản phẩm"],
-  ["/lo-san-xuat", "Lô sản xuất"],
   ["/bao-gia", "Lời mời báo giá"],
   ["/don-duoc-phan-bo", "Đơn được phân bổ"],
+  ["/lo-san-xuat", "Lô sản xuất"],
+  ["/san-pham", "Sản phẩm"],
+  ["/ho-so-xuong", "Hồ sơ xưởng"],
 ];
 const adminNav = [
   ["", "Tổng quan"],
@@ -84,7 +120,9 @@ export function Workspace({
     queryFn: () => api("workspace"),
   });
   const router = useRouter();
-  const [notifications, setNotifications] = useState(false);
+  const params = useSearchParams();
+  const pathname = usePathname();
+  const notifications = params.get("view") === "notifications";
   if (q.isPending)
     return (
       <div className="container loading" role="status">
@@ -125,7 +163,9 @@ export function Workspace({
   const section = path[1] || "";
   const application = path[0] === "dang-ky-nghe-nhan";
   const mismatch = !application && path[0] !== base.slice(1);
-  const unread = d.notifications.filter((n: any) => !n.readAt).length;
+  const unread =
+    d.unreadNotifications ??
+    d.notifications.filter((n: any) => !n.readAt).length;
   return (
     <div className="workspace">
       <aside className="workspace-sidebar">
@@ -157,7 +197,10 @@ export function Workspace({
         </nav>
         <button
           className="text-button"
-          onClick={() => setNotifications(!notifications)}
+          aria-expanded={notifications}
+          onClick={() =>
+            router.push(pathname + (notifications ? "" : "?view=notifications"))
+          }
         >
           <Bell size={18} />
           Thông báo{" "}
@@ -184,22 +227,33 @@ export function Workspace({
           <>
             <PageTitle title="Thông báo" />
             <Action path="notifications">Đánh dấu tất cả đã đọc</Action>
-            <div className="notification-list">
-              {d.notifications.map((n: any) => (
-                <article key={n.id} className={n.readAt ? "" : "unread"}>
-                  <Link href={n.href} onClick={() => setNotifications(false)}>
-                    {n.message}
-                  </Link>
-                  <small>{date(n.createdAt)}</small>
-                  {!n.readAt && (
-                    <Action path={`notifications/${n.id}`} variant="secondary">
-                      Đã đọc
-                    </Action>
-                  )}
-                </article>
-              ))}
-              {!d.notifications.length && <Empty>Chưa có thông báo mới.</Empty>}
-            </div>
+            <WorkspaceList
+              resource="notifications"
+              statuses={[
+                allStatus,
+                { value: "unread", label: "Chưa đọc" },
+                { value: "read", label: "Đã đọc" },
+              ]}
+            >
+              {(items) => (
+                <div className="notification-list">
+                  {items.map((n: any) => (
+                    <article key={n.id} className={n.readAt ? "" : "unread"}>
+                      <Link href={n.href}>{n.message}</Link>
+                      <small>{date(n.createdAt)}</small>
+                      {!n.readAt && (
+                        <Action
+                          path={`notifications/${n.id}`}
+                          variant="secondary"
+                        >
+                          Đã đọc
+                        </Action>
+                      )}
+                    </article>
+                  ))}
+                </div>
+              )}
+            </WorkspaceList>
           </>
         ) : mismatch ? (
           <>
@@ -227,7 +281,7 @@ export function Workspace({
   );
 }
 function Overview({ d }: { d: any }) {
-  const r = d.requests || [];
+  const r = d.overview?.requestsPreview || d.requests || [];
   return (
     <>
       <PageTitle
@@ -237,24 +291,24 @@ function Overview({ d }: { d: any }) {
       <div className="stat-grid">
         <div>
           <FileText />
-          <strong>{r.length}</strong>
+          <strong>{d.overview?.requests ?? r.length}</strong>
           <span>Yêu cầu của bạn</span>
         </div>
         <div>
           <Package />
           <strong>
-            {
+            {d.overview?.activeRequests ??
               r.filter((x: any) =>
                 ["ACCEPTED", "IN_PRODUCTION"].includes(x.status),
-              ).length
-            }
+              ).length}
           </strong>
-          <span>Đang phối hợp sản xuất</span>
+          <span>Yêu cầu đang thực hiện</span>
         </div>
         <div>
           <CheckCircle2 />
           <strong>
-            {r.filter((x: any) => x.status === "DELIVERED").length}
+            {d.overview?.deliveredRequests ??
+              r.filter((x: any) => x.status === "DELIVERED").length}
           </strong>
           <span>Đã nhận đủ hàng</span>
         </div>
@@ -327,7 +381,9 @@ function Buyer({
           Tạo yêu cầu mới
         </Link>
       </PageTitle>
-      <RequestList requests={d.requests} />
+      <WorkspaceList resource="requests" statuses={quoteStatuses} deadlineSort>
+        {(items) => <RequestList requests={items} />}
+      </WorkspaceList>
     </>
   );
 }
@@ -391,9 +447,14 @@ function QuoteDetail({ id, d }: { id: string; d: any }) {
           Nhận báo giá đến <strong>{dateTime(data.biddingDeadline)}</strong>
         </span>
       </div>
+      {["SENT", "BIDDING"].includes(data.status) && (
+        <BidComparison q={data} admin={admin} />
+      )}
       <section className="panel">
-        <h2>Thông tin đặt hàng</h2>
-        <QuoteBrief quote={data} />
+        <details open={!["SENT", "BIDDING"].includes(data.status)}>
+          <summary>Thông tin đặt hàng</summary>
+          <QuoteBrief quote={data} />
+        </details>
       </section>
       {data.status === "DRAFT" && !admin && (
         <section className="panel">
@@ -410,24 +471,25 @@ function QuoteDetail({ id, d }: { id: string; d: any }) {
       {["SENT", "BIDDING"].includes(data.status) && (
         <>
           <section className="panel">
-            <h2>Các xưởng được kết nối</h2>
-            {data.invitations.length ? (
-              <ul>
-                {data.invitations.map((i: any) => (
-                  <li key={i.id}>
-                    {i.workshop.name} — {i.basis}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="notice">
-                Chưa tìm được xưởng phù hợp. Yêu cầu đã được ghi nhận để quản
-                trị viên điều phối thêm.
-              </p>
-            )}
-            {!admin && <CancelRequest id={id} />}
+            <details>
+              <summary>Các xưởng được kết nối</summary>
+              {data.invitations.length ? (
+                <ul>
+                  {data.invitations.map((i: any) => (
+                    <li key={i.id}>
+                      {i.workshop.name} — {i.basis}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="notice">
+                  Chưa tìm được xưởng phù hợp. Yêu cầu đã được ghi nhận để quản
+                  trị viên điều phối thêm.
+                </p>
+              )}
+              {!admin && <CancelRequest id={id} />}
+            </details>
           </section>
-          <BidComparison q={data} admin={admin} />
           {admin && (
             <section className="panel">
               <h2>Mời thêm xưởng phù hợp</h2>
@@ -501,167 +563,6 @@ function CancelRequest({ id }: { id: string }) {
         đơn.
       </p>
     </Confirm>
-  );
-}
-function BidComparison({ q, admin = false }: { q: any; admin?: boolean }) {
-  const [selected, setSelected] = useState<Record<string, number>>({});
-  const m = useAction();
-  const total = Object.values(selected).reduce((a, b) => a + b, 0);
-  const price = q.bids.reduce(
-    (n: number, b: any) => n + (selected[b.id] || 0) * b.unitPrice,
-    0,
-  );
-  const selections = q.bids
-    .filter((b: any) => (selected[b.id] || 0) > 0)
-    .map((b: any) => ({
-      bidId: b.id,
-      quantity: selected[b.id],
-      version: b.version,
-    }));
-  return (
-    <section className="panel">
-      <div className="section-heading">
-        <h2>So sánh báo giá</h2>
-        <span>Giá cố định trên mỗi đơn vị trong số lượng chào.</span>
-      </div>
-      {q.proposal && (
-        <div className="notice">
-          <p>
-            Quản trị viên đã đề xuất một phương án. Bạn vẫn là người quyết định
-            cuối cùng.
-          </p>
-          <button
-            className="secondary"
-            onClick={() =>
-              setSelected(
-                Object.fromEntries(
-                  q.proposal.map((s: any) => [s.bidId, s.quantity]),
-                ),
-              )
-            }
-          >
-            Xem phương án đề xuất
-          </button>
-        </div>
-      )}
-      {q.bids.length ? (
-        <>
-          <div className="bid-table">
-            <div className="bid-head">
-              <span>Xưởng</span>
-              <span>Số lượng chào</span>
-              <span>Đơn giá</span>
-              <span>Ước tính</span>
-              <span>Hoàn thành</span>
-              <span>Chọn phân bổ</span>
-            </div>
-            {q.bids.map((b: any) => (
-              <div className="bid-row" key={b.id}>
-                <div>
-                  <strong>{b.workshop.name}</strong>
-                  <p>{b.notes || "Không có điều kiện bổ sung."}</p>
-                  {b.workshop.status !== "APPROVED" && (
-                    <Badge status={b.workshop.status} />
-                  )}
-                </div>
-                <div data-label="Số lượng chào">
-                  {b.quantity.toLocaleString("vi-VN")}
-                </div>
-                <div data-label="Đơn giá">{money(b.unitPrice)}</div>
-                <div data-label="Ước tính">
-                  {money(b.quantity * b.unitPrice)}
-                </div>
-                <div data-label="Hoàn thành">{date(b.completionDate)}</div>
-                <label>
-                  Phân bổ
-                  <input
-                    aria-label={`Phân bổ cho ${b.workshop.name}`}
-                    type="number"
-                    min="0"
-                    max={b.quantity}
-                    value={selected[b.id] || 0}
-                    disabled={b.workshop.status !== "APPROVED"}
-                    onChange={(e) =>
-                      setSelected({
-                        ...selected,
-                        [b.id]: Number(e.target.value),
-                      })
-                    }
-                  />
-                </label>
-              </div>
-            ))}
-          </div>
-          <div className="allocation-summary">
-            <p>
-              Đã chọn{" "}
-              <strong>
-                {total.toLocaleString("vi-VN")} /{" "}
-                {q.quantity.toLocaleString("vi-VN")}
-              </strong>
-              <small>
-                Còn lại: {(q.quantity - total).toLocaleString("vi-VN")} {q.unit}
-              </small>
-            </p>
-            <p>
-              Tổng giá trị<strong>{money(price)}</strong>
-            </p>
-          </div>
-          {total !== q.quantity && (
-            <p className="field-hint">
-              Phân bổ cần đủ đúng {q.quantity.toLocaleString("vi-VN")} {q.unit}{" "}
-              trước khi xác nhận.
-            </p>
-          )}
-          {admin ? (
-            <Action path={`quotes/${q.id}/proposal`} body={{ selections }}>
-              Gửi đề xuất cho người mua
-            </Action>
-          ) : (
-            <Confirm
-              trigger="Xem & chốt phân bổ"
-              title="Xác nhận cam kết đặt hàng"
-              pending={m.isPending}
-              onConfirm={() =>
-                m.mutateAsync({
-                  path: `quotes/${q.id}/accept`,
-                  body: {
-                    selections,
-                    version: q.version,
-                    idempotencyKey: crypto.randomUUID(),
-                    confirmed: true,
-                  },
-                })
-              }
-            >
-              <p>
-                Bạn xác nhận đặt {total.toLocaleString("vi-VN")} {q.unit}, tổng{" "}
-                {money(price)}.
-              </p>
-              <ul>
-                {q.bids
-                  .filter((b: any) => selected[b.id] > 0)
-                  .map((b: any) => (
-                    <li key={b.id}>
-                      {b.workshop.name}: {selected[b.id]} {q.unit},{" "}
-                      {money(b.unitPrice)}/đơn vị, xong trước{" "}
-                      {date(b.completionDate)}. {b.notes}
-                    </li>
-                  ))}
-              </ul>
-              <p>
-                Giá và điều kiện được lưu cố định. Không thể tự hủy sau khi xác
-                nhận.
-              </p>
-            </Confirm>
-          )}
-        </>
-      ) : (
-        <Empty>
-          Chưa có báo giá. Các xưởng được mời sẽ gửi phương án tại đây.
-        </Empty>
-      )}
-    </section>
   );
 }
 function ApplicationStatus({ workshop: w }: { workshop: any }) {
@@ -745,44 +646,72 @@ function Artisan({ d, path }: { d: any; path: string[] }) {
               : "Bạn có thể cập nhật hồ sơ; chỉ xưởng đã duyệt được nhận đơn mới và công bố nội dung."}
           </p>
         )}
-        <div className="stat-grid">
-          <div>
+        <div className="stat-grid task-stats">
+          <Link href="/nghe-nhan/bao-gia?status=open">
             <FileText />
-            <strong>
-              {
-                d.invitations.filter((i: any) =>
-                  ["SENT", "BIDDING"].includes(i.quote.status),
-                ).length
-              }
-            </strong>
+            <strong>{d.overview.openInvitations}</strong>
             <span>Lời mời đang mở</span>
-          </div>
-          <div>
+          </Link>
+          <Link href="/nghe-nhan/don-duoc-phan-bo?status=active&sort=deadline">
             <Package />
-            <strong>
-              {
-                d.allocations.filter((a: any) => a.status !== "DELIVERED")
-                  .length
-              }
-            </strong>
+            <strong>{d.overview.activeAllocations}</strong>
             <span>Cam kết đang thực hiện</span>
-          </div>
-          <div>
+          </Link>
+          <Link href="/nghe-nhan/lo-san-xuat?status=published">
             <CheckCircle2 />
-            <strong>{d.batches.filter((b: any) => b.published).length}</strong>
+            <strong>{d.overview.publishedBatches}</strong>
             <span>Lô đã công bố</span>
-          </div>
+          </Link>
         </div>
+        {w.status === "APPROVED" && (
+          <section className="panel">
+            <div className="section-heading">
+              <h2>Lời mời cần phản hồi</h2>
+              <Link
+                className="underlined"
+                href="/nghe-nhan/bao-gia?status=open"
+              >
+                Xem tất cả lời mời
+              </Link>
+            </div>
+            {d.overview.invitationsPreview.map((i: any) => (
+              <Link
+                className="task-preview"
+                key={i.id}
+                href={`/nghe-nhan/bao-gia?status=open&invitation=${i.id}`}
+              >
+                <div>
+                  <h3>{i.quote.title}</h3>
+                  <p>
+                    {i.quote.quantity.toLocaleString("vi-VN")} {i.quote.unit} ·
+                    Hạn {dateTime(i.quote.biddingDeadline)}
+                  </p>
+                </div>
+                <span>Xem yêu cầu</span>
+              </Link>
+            ))}
+            {!d.overview.invitationsPreview.length && (
+              <p>
+                Chưa có lời mời đang mở. Bạn có thể cập nhật chuyên môn trong hồ
+                sơ xưởng.
+              </p>
+            )}
+          </section>
+        )}
         <section className="panel">
           <h2>Những cam kết sắp tới</h2>
-          {d.allocations
-            .filter((a: any) => a.status !== "DELIVERED")
-            .map((a: any) => (
-              <Allocation key={a.id} a={a} />
-            ))}
-          {!d.allocations.length && (
+          {d.overview.allocationsPreview.map((a: any) => (
+            <Allocation key={a.id} a={a} />
+          ))}
+          {!d.overview.allocationsPreview.length && (
             <Empty>Chưa có phân bổ. Hãy kiểm tra lời mời báo giá.</Empty>
           )}
+          <Link
+            className="underlined"
+            href="/nghe-nhan/don-duoc-phan-bo?status=active&sort=deadline"
+          >
+            Xem tất cả cam kết
+          </Link>
         </section>
       </>
     );
@@ -793,10 +722,28 @@ function Artisan({ d, path }: { d: any; path: string[] }) {
           title="Đơn được phân bổ"
           description="Cam kết đã chốt được giữ nguyên giá, số lượng và thời hạn."
         />
-        {d.allocations.map((a: any) => (
-          <Allocation key={a.id} a={a} />
-        ))}
-        {!d.allocations.length && <Empty>Chưa có đơn được phân bổ.</Empty>}
+        <WorkspaceList
+          resource="allocations"
+          statuses={[
+            allStatus,
+            { value: "active", label: "Đang thực hiện" },
+            ...stateOptions([
+              "ALLOCATED",
+              "IN_PRODUCTION",
+              "DISPATCHED",
+              "DELIVERED",
+            ]).slice(1),
+          ]}
+          deadlineSort
+        >
+          {(items) => (
+            <>
+              {items.map((a: any) => (
+                <Allocation key={a.id} a={a} />
+              ))}
+            </>
+          )}
+        </WorkspaceList>
       </>
     );
   if (s === "bao-gia")
@@ -806,38 +753,18 @@ function Artisan({ d, path }: { d: any; path: string[] }) {
           title="Lời mời báo giá"
           description="Công suất khai báo là tham khảo. Hãy xác nhận số lượng có thể thực hiện trong báo giá."
         />
-        {d.invitations.map((i: any) => (
-          <section className="panel" key={i.id}>
-            <Badge status={i.quote.status} />
-            <h2>{i.quote.title}</h2>
-            <QuoteBrief
-              quote={i.quote}
-              workshopName={
-                i.quote.preferredWorkshopId === w.id
-                  ? w.name
-                  : i.quote.preferredWorkshopName
-              }
-            />
-            <p className="notice">{i.basis}</p>
-            {["SENT", "BIDDING"].includes(i.quote.status) &&
-            new Date(i.quote.biddingDeadline) > new Date() &&
-            w.status === "APPROVED" ? (
-              <details>
-                <summary>
-                  {i.quote.bids[0] ? "Sửa báo giá đã gửi" : "Gửi báo giá"}
-                </summary>
-                <BidForm q={i.quote} />
-              </details>
-            ) : (
-              <p>Yêu cầu hiện không nhận báo giá từ xưởng.</p>
-            )}
-          </section>
-        ))}
-        {!d.invitations.length && (
-          <Empty>
-            Chưa có lời mời. Kiểm tra chuyên môn và hồ sơ xưởng của bạn.
-          </Empty>
-        )}
+        <WorkspaceList
+          resource="invitations"
+          defaultStatus="open"
+          statuses={invitationStatuses}
+          deadlineSort
+        >
+          {(items) =>
+            items.map((i: any) => (
+              <Invitation key={i.id} invitation={i} workshop={w} />
+            ))
+          }
+        </WorkspaceList>
       </>
     );
   if (w.status !== "APPROVED" && s === "san-pham")
@@ -845,8 +772,70 @@ function Artisan({ d, path }: { d: any; path: string[] }) {
       <Empty>Chức năng quản lý sản phẩm mở sau khi hồ sơ được duyệt.</Empty>
     );
   if (s === "san-pham") return <Products d={d} />;
-  if (s === "lo-san-xuat") return <Batches d={d} id={path[2]} />;
+  if (s === "lo-san-xuat")
+    return path[2] ? (
+      <WorkspaceList resource="batches" id={path[2]}>
+        {(items) => <Batches d={{ ...d, batches: items }} id={path[2]} />}
+      </WorkspaceList>
+    ) : (
+      <Batches d={d} />
+    );
   return <Empty>Không tìm thấy chức năng.</Empty>;
+}
+function Invitation({
+  invitation: i,
+  workshop: w,
+}: {
+  invitation: any;
+  workshop: any;
+}) {
+  const params = useSearchParams();
+  const open =
+    ["SENT", "BIDDING"].includes(i.quote.status) &&
+    new Date(i.quote.biddingDeadline) > new Date() &&
+    w.status === "APPROVED";
+  return (
+    <section className="panel invitation-row">
+      <div className="section-heading">
+        <h2>{i.quote.title}</h2>
+        <Badge status={i.quote.status} />
+      </div>
+      <p>
+        {i.quote.quantity.toLocaleString("vi-VN")} {i.quote.unit} · Giao trước{" "}
+        {date(i.quote.deliveryDate)}
+      </p>
+      <p>
+        Hạn nhận báo giá: <strong>{dateTime(i.quote.biddingDeadline)}</strong>
+      </p>
+      {i.quote.bids[0] && (
+        <p className="success-text">
+          Đã gửi báo giá: {i.quote.bids[0].quantity.toLocaleString("vi-VN")}{" "}
+          {i.quote.unit} · {money(i.quote.bids[0].unitPrice)}/đơn vị
+        </p>
+      )}
+      <details open={params.get("invitation") === i.id}>
+        <summary>
+          {open
+            ? "Xem yêu cầu & chuẩn bị báo giá"
+            : "Xem yêu cầu & báo giá đã gửi"}
+        </summary>
+        <QuoteBrief
+          quote={i.quote}
+          workshopName={
+            i.quote.preferredWorkshopId === w.id
+              ? w.name
+              : i.quote.preferredWorkshopName
+          }
+        />
+        <p className="notice">{i.basis}</p>
+        {open ? (
+          <BidForm q={i.quote} />
+        ) : (
+          <p>Yêu cầu hiện không nhận báo giá từ xưởng.</p>
+        )}
+      </details>
+    </section>
+  );
 }
 function BidForm({ q }: { q: any }) {
   const old = q.bids[0];
@@ -1263,28 +1252,33 @@ function Products({ d }: { d: any }) {
           </button>
         </section>
       )}
-      <div className="managed-list">
-        {d.products.map((p: any) => (
-          <article key={p.id}>
-            {p.media[0] && (
-              <img
-                src={`/api/v1/media/${p.media[0].assetId}?thumb`}
-                alt={p.name}
-              />
-            )}
-            <div>
-              <h3>{p.name}</h3>
-              <p>
-                {p.published && !p.archived ? "Đã công bố" : "Chưa công bố"} ·{" "}
-                {p.referencePrice ? money(p.referencePrice) : "Chưa có giá"}
-              </p>
-            </div>
-            <button className="secondary" onClick={() => setEdit(p)}>
-              Chỉnh sửa
-            </button>
-          </article>
-        ))}
-      </div>
+      <WorkspaceList resource="products" statuses={archiveStatuses}>
+        {(items) => (
+          <div className="managed-list">
+            {items.map((p: any) => (
+              <article key={p.id}>
+                {p.media[0] && (
+                  <img
+                    src={`/api/v1/media/${p.media[0].assetId}?thumb`}
+                    alt={p.name}
+                  />
+                )}
+                <div>
+                  <h3>{p.name}</h3>
+                  <p>
+                    {p.published && !p.archived ? "Đã công bố" : "Chưa công bố"}{" "}
+                    ·{" "}
+                    {p.referencePrice ? money(p.referencePrice) : "Chưa có giá"}
+                  </p>
+                </div>
+                <button className="secondary" onClick={() => setEdit(p)}>
+                  Chỉnh sửa
+                </button>
+              </article>
+            ))}
+          </div>
+        )}
+      </WorkspaceList>
     </>
   );
 }
@@ -1292,7 +1286,13 @@ function Batches({ d, id }: { d: any; id?: string }) {
   const [edit, setEdit] = useState<any>(undefined);
   const b = d.batches.find((b: any) => b.id === id);
   const fields = [
-    select("productId", "Sản phẩm", d.products),
+    select(
+      "productId",
+      "Sản phẩm",
+      b && !d.products.some((p: any) => p.id === b.productId)
+        ? [...d.products, b.product]
+        : d.products,
+    ),
     {
       ...select(
         "allocationId",
@@ -1411,28 +1411,29 @@ function Batches({ d, id }: { d: any; id?: string }) {
           </section>
         </>
       ) : (
-        <div className="request-list">
-          {d.batches.map((b: any) => (
-            <Link
-              key={b.id}
-              className="request-row"
-              href={`/nghe-nhan/lo-san-xuat/${b.id}`}
-            >
-              <div>
-                <h3>
-                  {b.internalCode} — {b.product.name}
-                </h3>
-                <p>
-                  {b.quantity} sản phẩm · {b.milestones.length} mốc
-                </p>
-              </div>
-              <span>{b.published ? "Đã công bố" : "Bản nháp"}</span>
-            </Link>
-          ))}
-          {!d.batches.length && (
-            <Empty>Tạo lô đầu tiên để bắt đầu nhật ký.</Empty>
+        <WorkspaceList resource="batches" statuses={publicationStatuses}>
+          {(items) => (
+            <div className="request-list">
+              {items.map((b: any) => (
+                <Link
+                  key={b.id}
+                  className="request-row"
+                  href={`/nghe-nhan/lo-san-xuat/${b.id}`}
+                >
+                  <div>
+                    <h3>
+                      {b.internalCode} — {b.product.name}
+                    </h3>
+                    <p>
+                      {b.quantity} sản phẩm · {b.milestones.length} mốc
+                    </p>
+                  </div>
+                  <span>{b.published ? "Đã công bố" : "Bản nháp"}</span>
+                </Link>
+              ))}
+            </div>
           )}
-        </div>
+        </WorkspaceList>
       )}
     </>
   );
@@ -1493,7 +1494,13 @@ function Admin({ d, path }: { d: any; path: string[] }) {
           title="Điều phối yêu cầu"
           description="Mời thêm xưởng, đề xuất phương án; người mua xác nhận cam kết cuối cùng."
         />
-        <RequestList requests={d.requests} admin />
+        <WorkspaceList
+          resource="requests"
+          statuses={quoteStatuses.filter((s) => s.value !== "DRAFT")}
+          deadlineSort
+        >
+          {(items) => <RequestList requests={items} admin />}
+        </WorkspaceList>
       </>
     );
   if (s === "nghe-nhan")
@@ -1503,76 +1510,98 @@ function Admin({ d, path }: { d: any; path: string[] }) {
           title="Hồ sơ nghệ nhân"
           description="Kiểm tra thông tin và tài liệu trước khi quyết định."
         />
-        {d.workshops.map((w: any) => (
-          <section className="panel" key={w.id}>
-            <Badge status={w.status} />
-            <h2>{w.name}</h2>
-            <p>
-              {w.owner.name} · {w.owner.email} · {w.phone}
-            </p>
-            <p>
-              {w.address} ({w.latitude}, {w.longitude})
-            </p>
-            <p>{w.story}</p>
-            <p>
-              Chuyên môn:{" "}
-              {w.specialties.map((s: any) => s.category.name).join(", ")}
-            </p>
-            <p>Công suất: {w.capacity} sản phẩm/tháng</p>
-            <div className="evidence-grid">
-              {w.application?.documents.map((x: any) => (
-                <a
-                  key={x.assetId}
-                  target="_blank"
-                  href={`/api/v1/media/${x.assetId}`}
-                >
-                  <img
-                    src={`/api/v1/media/${x.assetId}?thumb`}
-                    alt="Tài liệu xác minh riêng tư"
-                  />
-                </a>
+        <WorkspaceList
+          resource="workshops"
+          defaultStatus="PENDING"
+          statuses={stateOptions([
+            "PENDING",
+            "APPROVED",
+            "REJECTED",
+            "SUSPENDED",
+          ])}
+        >
+          {(items) => (
+            <>
+              {items.map((w: any) => (
+                <section className="panel" key={w.id}>
+                  <Badge status={w.status} />
+                  <h2>{w.name}</h2>
+                  <details className="application-review">
+                    <summary>Xem hồ sơ, tài liệu & quyết định</summary>
+                    <p>
+                      {w.owner.name} · {w.owner.email} · {w.phone}
+                    </p>
+                    <p>
+                      {w.address} ({w.latitude}, {w.longitude})
+                    </p>
+                    <p>{w.story}</p>
+                    <p>
+                      Chuyên môn:{" "}
+                      {w.specialties
+                        .map((s: any) => s.category.name)
+                        .join(", ")}
+                    </p>
+                    <p>Công suất: {w.capacity} sản phẩm/tháng</p>
+                    <div className="evidence-grid">
+                      {w.application?.documents.map((x: any) => (
+                        <a
+                          key={x.assetId}
+                          target="_blank"
+                          href={`/api/v1/media/${x.assetId}`}
+                        >
+                          <img
+                            src={`/api/v1/media/${x.assetId}?thumb`}
+                            alt="Tài liệu xác minh riêng tư"
+                          />
+                        </a>
+                      ))}
+                    </div>
+                    {w.application?.notes && (
+                      <p>Ghi chú: {w.application.notes}</p>
+                    )}
+                    {w.status !== "REJECTED" && (
+                      <DataForm
+                        endpoint={`applications/${w.id}`}
+                        fields={[
+                          {
+                            name: "status",
+                            label: "Quyết định",
+                            type: "select",
+                            required: true,
+                            options:
+                              w.status === "PENDING"
+                                ? [
+                                    { value: "APPROVED", label: "Duyệt hồ sơ" },
+                                    {
+                                      value: "REJECTED",
+                                      label: "Yêu cầu bổ sung / từ chối",
+                                    },
+                                  ]
+                                : w.status === "APPROVED"
+                                  ? [
+                                      {
+                                        value: "SUSPENDED",
+                                        label: "Tạm ngừng tài khoản",
+                                      },
+                                    ]
+                                  : [
+                                      {
+                                        value: "APPROVED",
+                                        label: "Khôi phục hoạt động",
+                                      },
+                                    ],
+                          },
+                          area("notes", "Lý do / ghi chú cho nghệ nhân"),
+                        ]}
+                        label="Lưu quyết định"
+                      />
+                    )}
+                  </details>
+                </section>
               ))}
-            </div>
-            {w.application?.notes && <p>Ghi chú: {w.application.notes}</p>}
-            {w.status !== "REJECTED" && (
-              <DataForm
-                endpoint={`applications/${w.id}`}
-                fields={[
-                  {
-                    name: "status",
-                    label: "Quyết định",
-                    type: "select",
-                    required: true,
-                    options:
-                      w.status === "PENDING"
-                        ? [
-                            { value: "APPROVED", label: "Duyệt hồ sơ" },
-                            {
-                              value: "REJECTED",
-                              label: "Yêu cầu bổ sung / từ chối",
-                            },
-                          ]
-                        : w.status === "APPROVED"
-                          ? [
-                              {
-                                value: "SUSPENDED",
-                                label: "Tạm ngừng tài khoản",
-                              },
-                            ]
-                          : [
-                              {
-                                value: "APPROVED",
-                                label: "Khôi phục hoạt động",
-                              },
-                            ],
-                  },
-                  area("notes", "Lý do / ghi chú cho nghệ nhân"),
-                ]}
-                label="Lưu quyết định"
-              />
-            )}
-          </section>
-        ))}
+            </>
+          )}
+        </WorkspaceList>
       </>
     );
   if (s === "danh-muc")
@@ -1653,17 +1682,27 @@ function Admin({ d, path }: { d: any; path: string[] }) {
             />
           </section>
         )}
-        {d.news.map((n: any) => (
-          <div className="simple-row" key={n.id}>
-            <span>
-              {n.title} ·{" "}
-              {n.archived ? "Lưu trữ" : n.published ? "Đã công bố" : "Nháp"}
-            </span>
-            <button className="secondary" onClick={() => setEdit(n)}>
-              Sửa tin
-            </button>
-          </div>
-        ))}
+        <WorkspaceList resource="news" statuses={archiveStatuses}>
+          {(items) => (
+            <>
+              {items.map((n: any) => (
+                <div className="simple-row" key={n.id}>
+                  <span>
+                    {n.title} ·{" "}
+                    {n.archived
+                      ? "Lưu trữ"
+                      : n.published
+                        ? "Đã công bố"
+                        : "Nháp"}
+                  </span>
+                  <button className="secondary" onClick={() => setEdit(n)}>
+                    Sửa tin
+                  </button>
+                </div>
+              ))}{" "}
+            </>
+          )}
+        </WorkspaceList>
       </>
     );
   if (s === "nhat-ky")
@@ -1671,19 +1710,25 @@ function Admin({ d, path }: { d: any; path: string[] }) {
       <>
         <PageTitle
           title="Nhật ký hệ thống"
-          description="100 hoạt động mới nhất. Các quyết định và hiệu chỉnh được lưu để đối chiếu."
+          description="Tìm và đối chiếu các quyết định, hiệu chỉnh trong lịch sử hệ thống."
         />
-        {d.audits.map((a: any) => (
-          <details className="audit-row" key={a.id}>
-            <summary>
-              {date(a.createdAt)} · {a.actor.name} · {a.action}
-            </summary>
-            <p>
-              {a.entity} / {a.entityId}
-            </p>
-            <pre>{JSON.stringify(a.details, null, 2)}</pre>
-          </details>
-        ))}
+        <WorkspaceList resource="audits">
+          {(items) => (
+            <>
+              {items.map((a: any) => (
+                <details className="audit-row" key={a.id}>
+                  <summary>
+                    {date(a.createdAt)} · {a.actor.name} · {a.action}
+                  </summary>
+                  <p>
+                    {a.entity} / {a.entityId}
+                  </p>
+                  <pre>{JSON.stringify(a.details, null, 2)}</pre>
+                </details>
+              ))}{" "}
+            </>
+          )}
+        </WorkspaceList>
       </>
     );
   return (
@@ -1710,23 +1755,14 @@ function Admin({ d, path }: { d: any; path: string[] }) {
         </div>
       </div>
       <section className="panel">
-        <h2>
-          {d.workshops.filter((w: any) => w.status === "PENDING").length} hồ sơ
-          chờ duyệt
-        </h2>
-        <Link className="button" href="/quan-tri/nghe-nhan">
+        <h2>{d.stats.pendingWorkshops} hồ sơ chờ duyệt</h2>
+        <Link className="button" href="/quan-tri/nghe-nhan?status=PENDING">
           Xem hồ sơ nghệ nhân
         </Link>
       </section>
       <section className="panel">
         <h2>Yêu cầu cần điều phối</h2>
-        <RequestList
-          requests={d.requests.filter(
-            (q: any) =>
-              ["SENT", "BIDDING"].includes(q.status) && q._count.bids === 0,
-          )}
-          admin
-        />
+        <RequestList requests={d.routingRequestsPreview} admin />
       </section>
     </>
   );

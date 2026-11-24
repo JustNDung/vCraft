@@ -1,0 +1,64 @@
+.catalog-filter-count {
+  display: inline-block;
+  margin-inline-start: 12px;
+  color: var(--cobalt);
+  font-weight: 500;
+  font-size: 14px;
+}
+.catalog-active-filters {
+  margin: 24px 0 8px;
+}
+.catalog-active-filters ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.catalog-active-filters li {
+  min-width: 0;
+  max-width: 100%;
+}
+.catalog-filter-chip {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 44px;
+  padding: 9px 14px;
+  border: 1px solid var(--stone);
+  border-radius: 4px;
+  background: var(--paper);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.catalog-filter-chip strong {
+  font-weight: 500;
+}
+.catalog-filter-chip > svg {
+  flex-shrink: 0;
+  color: var(--cobalt);
+}
+.catalog-results-line {
+  flex-wrap: wrap;
+  gap: 12px 24px;
+}
+.catalog-results-line p {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (hover: hover) and (pointer: fine) {
+  .catalog-filter-chip:hover {
+    border-color: var(--cobalt);
+  }
+}
+@media (max-width: 600px) {
+  .catalog-filter-count {
+    margin-inline-start: 8px;
+    font-size: 13px;
+  }
+  .catalog-active-filters {
+    margin-top: 18px;
+  }
+}
