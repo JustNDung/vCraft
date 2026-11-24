@@ -3,12 +3,30 @@ import { PrismaClient, Role } from "@prisma/client";
 import { hashPassword } from "better-auth/crypto";
 import fs from "node:fs/promises";
 import sharp from "sharp";
+import exhibitionMedia from "../src/content/exhibition-media.json";
+import {
+  productCovers,
+  productStories,
+  stageNotes,
+  stagePhotos,
+  workshopStories,
+} from "./exhibition-content";
 const db = new PrismaClient();
 if (process.env.DEMO_SEED !== "true" || process.env.NODE_ENV === "production")
   throw new Error(
     "Development seed requires DEMO_SEED=true and a non-production environment.",
   );
 const now = new Date();
+const refreshExhibition = process.argv.includes("--refresh-exhibition");
+if (
+  refreshExhibition &&
+  !["localhost", "127.0.0.1", "db"].includes(
+    new URL(process.env.DATABASE_URL!).hostname,
+  )
+)
+  throw new Error(
+    "Exhibition refresh is allowed only against a local development database.",
+  );
 const day = (n: number) => new Date(now.getTime() + n * 86400000);
 async function main() {
   const hash = await hashPassword("GomViet2026!");
@@ -57,7 +75,7 @@ async function main() {
       create: { id: `cat-${i}`, name: names[i], slug: slugs[i] },
       update: {},
     });
-  const files = [
+  const originalFiles = [
     "hero",
     "maker",
     "vase",
@@ -68,13 +86,17 @@ async function main() {
     "bowls",
     "tableware",
   ];
+  const files = [...originalFiles, ...Object.keys(exhibitionMedia)];
+  const assetFiles = exhibitionMedia as Record<string, { file: string }>;
   await fs.mkdir(process.env.STORAGE_DIR || "storage", { recursive: true });
   for (let n = 0; n < 6; n++) {
     for (const file of files) {
       const id = `media-${n}-${file}`;
       const key = `${id}.webp`,
         thumbnailKey = `${id}-thumb.webp`;
-      const raw = await fs.readFile(`public/images/${file}.webp`);
+      const raw = await fs.readFile(
+        `public/images/${assetFiles[file]?.file || file + ".webp"}`,
+      );
       const meta = await sharp(raw).metadata();
       await fs.writeFile(`${process.env.STORAGE_DIR || "storage"}/${key}`, raw);
       await sharp(raw)
@@ -121,7 +143,7 @@ async function main() {
         name: workshops[i],
         slug: workshopSlugs[i],
         artisan: accounts[i + 3][1],
-        story: `${workshops[i]} là hộ gia đình hư cấu trong bản trình diễn. Câu chuyện bắt đầu từ một góc sân nhỏ, nơi ông bà truyền lại cách chọn đất, giữ nhịp bàn xoay và nhìn màu lửa. Thế hệ hôm nay tiếp tục làm gốm bằng đôi tay, thêm những đường nét giản dị để món đồ sống cùng nhịp nhà hiện đại. Mỗi mẻ nung là một lần học lại sự kiên nhẫn.`,
+        story: workshopStories[i],
         address: `Ngõ gốm ${i + 1}, Bát Tràng, Hà Nội (địa chỉ minh họa)`,
         latitude: 20.975 + i * 0.0007,
         longitude: 105.912 + (i % 3) * 0.001,
@@ -132,7 +154,7 @@ async function main() {
         experienceAvailable: i < 3,
         demo: true,
       },
-      update: {},
+      update: refreshExhibition ? { story: workshopStories[i] } : {},
     });
     await db.workshopApplication.upsert({
       where: { workshopId: `workshop-${i}` },
@@ -169,21 +191,35 @@ async function main() {
         },
         update: {},
       });
-    const photo = files[[1, 3, 5, 0, 4, 1][i]];
-    await db.workshopMedia.upsert({
-      where: {
-        workshopId_assetId: {
+    const photo = originalFiles[[1, 3, 5, 0, 4, 1][i]];
+    const workshopPhotos = [
+      photo,
+      "process-drying",
+      i % 2 === 0 ? "process-forming" : "process-kiln",
+    ];
+    if (refreshExhibition)
+      await db.workshopMedia.deleteMany({
+        where: {
+          workshopId: `workshop-${i}`,
+          assetId: { in: files.map((file) => `media-${i}-${file}`) },
+        },
+      });
+    for (const [position, photo] of workshopPhotos.entries()) {
+      await db.workshopMedia.upsert({
+        where: {
+          workshopId_assetId: {
+            workshopId: `workshop-${i}`,
+            assetId: `media-${i}-${photo}`,
+          },
+        },
+        create: {
           workshopId: `workshop-${i}`,
           assetId: `media-${i}-${photo}`,
+          position,
         },
-      },
-      create: {
-        workshopId: `workshop-${i}`,
-        assetId: `media-${i}-${photo}`,
-        position: 0,
-      },
-      update: {},
-    });
+        update: {},
+      });
+    }
   }
   const products = [
     ["Cốc gốm Buổi Sớm", 0, "cup", 85000],
@@ -198,7 +234,7 @@ async function main() {
     ["Bình gốm Mùa Thu", 1, "vase", 380000],
     ["Cốc men Mây", 0, "cup", 90000],
     ["Bát cơm Ngày Mới", 2, "bowls", 75000],
-    ["Đĩa gốm Hoa Nắng", 2, "tableware", 135000],
+    ["Bát gốm Hoa Nắng", 2, "tableware", 135000],
     ["Bình hoa Một Nhành", 1, "hero", 310000],
     ["Cốc logo Đồng Hành", 3, "cup", 80000],
     ["Bình gốm Gió Sông", 1, "vase", 340000],
@@ -206,7 +242,8 @@ async function main() {
     ["Cốc men Sương", 0, "cup", 98000],
   ] as const;
   for (let i = 0; i < products.length; i++) {
-    const [name, category, file, price] = products[i];
+    const [name, category, , price] = products[i];
+    const file = productCovers[i];
     const wi = i % 5;
     const slug = `${slugs[category]}-${i + 1}`;
     await db.product.upsert({
@@ -217,7 +254,7 @@ async function main() {
         categoryId: `cat-${category}`,
         slug,
         name,
-        description: `${name} được phác thảo cho những khoảng nghỉ trong ngày. Bề mặt giữ nét mộc, dáng gốm vừa tay và từng đường men không hoàn toàn giống nhau. Sản phẩm, quy cách và giá là dữ liệu minh họa; ảnh tư liệu dùng để giới thiệu tinh thần gốm thủ công.`,
+        description: productStories[i],
         materials: "Đất sét và men gốm (quy cách minh họa)",
         dimensions:
           category === 0
@@ -232,22 +269,48 @@ async function main() {
         published: true,
         createdAt: new Date(now.getTime() + i),
       },
-      update: {},
+      update: refreshExhibition
+        ? {
+            name,
+            categoryId: `cat-${category}`,
+            description: productStories[i],
+            dimensions:
+              category === 0 || category === 3
+                ? "Dung tích 300 ml, cao 9 cm (quy cách minh họa)"
+                : category === 1
+                  ? "Cao 24 cm, đường kính 12 cm (quy cách minh họa)"
+                  : "Đường kính 18 cm (quy cách minh họa)",
+          }
+        : {},
     });
-    await db.productMedia.upsert({
-      where: {
-        productId_assetId: {
+    const galleryPhotos = [
+      file,
+      category === 1 || category === 2 ? "process-drying" : "process-forming",
+      "process-kiln",
+    ];
+    if (refreshExhibition)
+      await db.productMedia.deleteMany({
+        where: {
+          productId: `product-${i}`,
+          assetId: { in: files.map((file) => `media-${wi}-${file}`) },
+        },
+      });
+    for (const [position, file] of galleryPhotos.entries()) {
+      await db.productMedia.upsert({
+        where: {
+          productId_assetId: {
+            productId: `product-${i}`,
+            assetId: `media-${wi}-${file}`,
+          },
+        },
+        create: {
           productId: `product-${i}`,
           assetId: `media-${wi}-${file}`,
+          position,
         },
-      },
-      create: {
-        productId: `product-${i}`,
-        assetId: `media-${wi}-${file}`,
-        position: 0,
-      },
-      update: {},
-    });
+        update: {},
+      });
+    }
   }
   const milestones = [
     "Chọn và xử lý đất",
@@ -276,37 +339,81 @@ async function main() {
     });
     for (let m = 0; m < (i < 2 ? 7 : 3); m++) {
       const id = `milestone-${i}-${m}`;
-      await db.productionMilestone.upsert({
-        where: { id },
-        create: {
-          id,
-          batchId: `batch-${i}`,
-          title: milestones[m],
-          description: `Nhật ký minh họa: xưởng ghi lại công đoạn ${milestones[m].toLowerCase()}. Kiểm tra độ đồng đều, ghi nhận kết quả và chuẩn bị cho bước tiếp theo. Ảnh tư liệu không phải bằng chứng của một lô thực tế.`,
-          occurredAt: day(-19 + m * 2),
-          position: m + 1,
-          creatorId: `demo-artisan${i + 1}`,
-        },
-        update: {},
-      });
-      const file = [
-        "clay",
-        "maker",
-        "hero",
-        "painting",
-        "workshop",
-        "bowls",
-        "cup",
-      ][m];
-      await db.milestoneMedia.upsert({
-        where: {
-          milestoneId_assetId: {
-            milestoneId: id,
-            assetId: `media-${i}-${file}`,
+      await db.$transaction(async (tx) => {
+        const existing = refreshExhibition
+          ? await tx.productionMilestone.findUnique({
+              where: { id },
+              include: { media: true, batch: { select: { published: true } } },
+            })
+          : null;
+        await tx.productionMilestone.upsert({
+          where: { id },
+          create: {
+            id,
+            batchId: `batch-${i}`,
+            title: milestones[m],
+            description: stageNotes[m],
+            occurredAt: day(-19 + m * 2),
+            position: m + 1,
+            creatorId: `demo-artisan${i + 1}`,
           },
-        },
-        create: { milestoneId: id, assetId: `media-${i}-${file}`, position: 0 },
-        update: {},
+          update: refreshExhibition ? { description: stageNotes[m] } : {},
+        });
+        const file = stagePhotos[m];
+        const oldSeedMedia =
+          existing?.media
+            .filter((entry) =>
+              files.some((key) => entry.assetId === `media-${i}-${key}`),
+            )
+            .map((entry) => entry.assetId) || [];
+        const nextSeedMedia = file ? [`media-${i}-${file}`] : [];
+        if (
+          existing?.batch.published &&
+          (existing.description !== stageNotes[m] ||
+            JSON.stringify(oldSeedMedia) !== JSON.stringify(nextSeedMedia))
+        ) {
+          await tx.auditLog.create({
+            data: {
+              actorId: "demo-admin",
+              entity: "milestone",
+              entityId: id,
+              action: "Hiệu chỉnh nội dung minh họa",
+              details: {
+                source: "exhibition-refresh",
+                before: {
+                  description: existing.description,
+                  mediaIds: oldSeedMedia,
+                },
+                after: { description: stageNotes[m], mediaIds: nextSeedMedia },
+                reason:
+                  "Thay ảnh không đúng công đoạn bằng tư liệu có chú thích; không thay ngày sự kiện hoặc mã lô.",
+              },
+            },
+          });
+        }
+        if (refreshExhibition)
+          await tx.milestoneMedia.deleteMany({
+            where: {
+              milestoneId: id,
+              assetId: { in: files.map((key) => `media-${i}-${key}`) },
+            },
+          });
+        if (file) {
+          await tx.milestoneMedia.upsert({
+            where: {
+              milestoneId_assetId: {
+                milestoneId: id,
+                assetId: `media-${i}-${file}`,
+              },
+            },
+            create: {
+              milestoneId: id,
+              assetId: `media-${i}-${file}`,
+              position: 0,
+            },
+            update: {},
+          });
+        }
       });
     }
   }

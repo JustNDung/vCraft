@@ -2936,6 +2936,67 @@ details > summary {
     gap: 8px;
   }
 }
+.product-exhibit {
+  grid-template-areas: "image heading" "image details";
+  row-gap: 32px;
+  align-items: start;
+}
+.product-exhibit > .gallery {
+  grid-area: image;
+}
+.product-heading {
+  grid-area: heading;
+}
+.product-heading h1 {
+  margin-top: 20px;
+  font-size: clamp(2rem, 3.5vw, 3rem);
+}
+.product-exhibit > .product-info {
+  grid-area: details;
+}
+.product-heading .detail-price {
+  margin-block: 24px;
+}
+@media (max-width: 600px) {
+  .product-exhibit {
+    grid-template-areas: "heading" "image" "details";
+  }
+  .product-heading h1 {
+    font-size: 32px;
+  }
+  .product-heading .detail-price {
+    margin-block: 16px;
+  }
+}
+.story-copy p {
+  white-space: pre-line;
+  margin-bottom: 24px;
+}
+.story-copy p:last-child {
+  margin-bottom: 0;
+}
+.workshop-story {
+  border-top: 1px solid var(--stone);
+  margin-top: 48px;
+}
+.image-credit-list {
+  list-style: none;
+  padding: 0;
+}
+.image-credit-list li {
+  border-bottom: 1px solid var(--stone);
+  padding: 20px 0;
+}
+.image-credit-list p {
+  margin-bottom: 8px;
+}
+.image-credit-list a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.timeline .gallery {
+  margin-block: 24px;
+}
 @media print {
   .site-header,
   .top-strip,

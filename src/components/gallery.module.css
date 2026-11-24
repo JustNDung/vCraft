@@ -1,0 +1,143 @@
+.gallery {
+  min-width: 0;
+}
+.figure {
+  margin: 0;
+}
+.openImage {
+  display: block;
+  position: relative;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+}
+.openImage:hover {
+  background: transparent;
+}
+.openImage:active {
+  transform: none;
+}
+.evidence .openImage img {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: contain;
+  background: var(--ivory);
+}
+.enlarge {
+  position: absolute;
+  inset-inline-end: 12px;
+  bottom: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 14px;
+  background: var(--paper);
+  color: var(--cobalt);
+  border: 1px solid var(--stone);
+  border-radius: 4px;
+  font-size: 14px;
+}
+.caption {
+  padding-block: 14px 20px;
+  color: var(--muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.caption p {
+  margin: 6px 0;
+}
+.imageError {
+  padding: 12px;
+  margin-block: 8px;
+  border: 1px solid var(--stone);
+  color: var(--ink);
+}
+.caption a {
+  display: inline-block;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.count {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.thumbnails {
+  margin-top: 0;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.thumbnails button {
+  min-width: 56px;
+  min-height: 56px;
+}
+.viewer {
+  width: min(1120px, calc(100% - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  padding: 24px;
+  overscroll-behavior: contain;
+}
+.viewer::backdrop {
+  background: rgb(39 37 33 / 78%);
+}
+.viewerHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 24px;
+  margin-bottom: 20px;
+}
+.viewerHeader h2 {
+  font-size: clamp(1.4rem, 3vw, 2rem);
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.viewerHeader button {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.largeImage {
+  display: block;
+  width: 100%;
+  height: min(62dvh, 720px);
+  object-fit: contain;
+  background: var(--ivory);
+}
+.viewerControls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+}
+.viewerControls button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+@media (max-width: 600px) {
+  .viewer {
+    width: calc(100% - 20px);
+    max-height: calc(100dvh - 20px);
+    padding: 18px;
+  }
+  .viewerHeader {
+    flex-direction: column;
+    gap: 12px;
+  }
+  .largeImage {
+    height: 45dvh;
+  }
+  .enlarge {
+    inset-inline-end: 10px;
+    bottom: 10px;
+  }
+}

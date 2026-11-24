@@ -13,6 +13,7 @@ import {
 } from "@/components/public-pages";
 import { AuthForm } from "@/components/auth-form";
 import { Workspace } from "@/components/workspace";
+import { ImageCredits } from "@/components/image-credits";
 export const dynamic = "force-dynamic";
 export default async function Page({
   params,
@@ -36,34 +37,12 @@ export default async function Page({
     return slug ? <ProductDetail slug={slug} /> : <Catalog params={query} />;
   if (root === "xuong")
     return slug ? <WorkshopDetail slug={slug} /> : <WorkshopDirectory />;
-  if (root === "ban-do") return <MapPage />;
+  if (root === "ban-do") return <MapPage workshopId={query.workshop} />;
   if (root === "truy-xuat" && slug) return <Provenance code={slug} />;
   if (root === "tin-tuc") return <News slug={slug} />;
   if (["dang-nhap", "dang-ky"].includes(root))
     return <AuthForm register={root === "dang-ky"} />;
-  if (root === "nguon-anh")
-    return (
-      <div className="container section narrow">
-        <h1>Nguồn ảnh & dữ liệu minh họa</h1>
-        <p>
-          Ảnh minh họa nghề gốm; không đại diện cho danh tính hay sản phẩm của
-          các hộ hư cấu.
-        </p>
-        <ul>
-          <li>Hang Thu / Pexels: bộ sưu tập bình gốm, ảnh 32877675.</li>
-          <li>Yan Krukau / Pexels: bàn xoay, ảnh 6611455.</li>
-          <li>Vitaly Gariev / Pexels: xưởng Việt Nam, ảnh 36713995.</li>
-          <li>Pexels: ảnh 16776450 và 4706139.</li>
-          <li>Jason Leung / Unsplash: bình gốm, GztJAW5Qzis.</li>
-        </ul>
-        <p>
-          Ảnh được tải, nén WebP và hiển thị theo{" "}
-          <a href="https://www.pexels.com/license/">giấy phép Pexels</a> hoặc{" "}
-          <a href="https://unsplash.com/license">Unsplash</a>. Nguồn đầy đủ nằm
-          trong ASSETS.md của mã nguồn.
-        </p>
-      </div>
-    );
+  if (root === "nguon-anh") return <ImageCredits />;
   if (
     ["tai-khoan", "nghe-nhan", "quan-tri", "dang-ky-nghe-nhan"].includes(root)
   ) {

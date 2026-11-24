@@ -65,6 +65,19 @@ Seed có thể chạy lại và giữ các bản ghi đã có. Đặt lại toà
 
 Khi quét QR từ điện thoại, APP_URL phải là URL điện thoại truy cập được. Khởi động lại app sau khi đổi URL. Mã công khai của lô vẫn giữ nguyên.
 
+## Làm mới nội dung triển lãm minh họa
+
+Ảnh bìa của 18 sản phẩm có nguồn riêng, mỗi bộ ảnh gồm mẫu đồ vật và tư liệu công đoạn được chú thích rõ. Sáu câu chuyện xưởng là sáng tác cho bản trình diễn. Nguồn, tác giả và giấy phép của ảnh bổ sung nằm trong ASSETS.md và trang `/nguon-anh`.
+
+Với database phát triển đã có dữ liệu, dùng lệnh dưới để cập nhật nội dung minh họa mà không reset database:
+
+```powershell
+$env:DEMO_SEED="true"
+npm.cmd run db:refresh-exhibition
+```
+
+Lệnh chỉ chạy trên database cục bộ và ngoài production. Nó cập nhật các ID minh họa cố định, giữ nguyên trạng thái, ngày lô, mã QR, điều khoản đã chốt và nội dung tự tạo. Ảnh do người dùng tải thêm được giữ lại. Hiệu chỉnh mốc đã công bố có nhật ký trước/sau trong cùng transaction. Chạy lại không tạo bản ghi hiệu chỉnh trùng khi nội dung không đổi. Không dùng lệnh reset chỉ để làm mới nội dung triển lãm.
+
 ## Kiến trúc và API
 
 Next.js App Router, TypeScript, Tailwind CSS, Prisma/PostgreSQL, Better Auth với session database và scrypt. React Hook Form quản lý biểu mẫu, TanStack Query tải lại dữ liệu sau thao tác. Leaflet hiển thị bản đồ OpenStreetMap. Sharp xác minh và tối ưu ảnh WebP qua lớp Storage.
@@ -104,7 +117,7 @@ Test cần PostgreSQL cục bộ đang chạy. Mỗi lần chạy tạo schema v
 
 DEMO.md hướng dẫn trình diễn. REQUIREMENTS.md ánh xạ yêu cầu tới route và mã nguồn. DESIGN.md ghi hướng thiết kế và workflow UIUX Orchestrator. ASSETS.md ghi nguồn ảnh, giấy phép và phạm vi minh họa.
 
-Giới hạn vận hành hiện tại gồm lưu file trên một máy, rate limit trong một tiến trình và các danh sách quản trị giới hạn 100 bản ghi mới nhất. Triển khai nhiều instance cần storage dùng chung và rate limit dùng chung. Chưa có email/SMS. Các chứng nhận, nếu được cung cấp, cần kiểm tra ngoài nền tảng. Đã kiểm tra layout trên iPhone 11 / iOS 17.5 bằng Safari thật. Người dùng yêu cầu dừng các kiểm tra iPhone tiếp theo trước khi hoàn tất touch/keyboard.
+Giới hạn vận hành hiện tại gồm lưu file trên một máy và rate limit trong một tiến trình. Các danh sách thao tác đã có phân trang phía máy chủ. Triển khai nhiều instance cần storage dùng chung và rate limit dùng chung. Chưa có email/SMS. Các chứng nhận, nếu được cung cấp, cần kiểm tra ngoài nền tảng. Đã kiểm tra layout trên iPhone 11 / iOS 17.5 bằng Safari thật. Người dùng yêu cầu dừng các kiểm tra iPhone tiếp theo trước khi hoàn tất touch/keyboard.
 
 
 ## Chạy lại Docker verification và UIUX tools

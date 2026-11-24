@@ -19,6 +19,15 @@ import { dateTime, date, money } from "@/lib/format";
 import { ProductCard, WorkshopCard, PageTitle, Empty, Photo } from "./ui";
 import { Gallery } from "./gallery";
 import { VillageMap } from "./map";
+function StoryText({ value }: { value: string }) {
+  return (
+    <div className="story-copy">
+      {value.split(/\n\n+/).map((paragraph, index) => (
+        <p key={index}>{paragraph}</p>
+      ))}
+    </div>
+  );
+}
 export async function Home() {
   const { products, workshops, news } = await queries.publicHome();
   return (
@@ -470,14 +479,12 @@ export async function ProductDetail({ slug }: { slug: string }) {
         <span>/</span>
         {p.category.name}
       </nav>
-      <div className="detail-grid">
-        <Gallery media={p.media} alt={p.name} />
-        <div className="product-info">
+      <div className="detail-grid product-exhibit">
+        <header className="product-heading">
           <Link className="underlined" href={`/xuong/${p.workshop.slug}`}>
             {p.workshop.name}
           </Link>
           <h1>{p.name}</h1>
-          <p className="description">{p.description}</p>
           <p className="detail-price">
             {p.referencePrice ? money(p.referencePrice) : "Liên hệ xưởng"}
             <small>Giá tham khảo. Giá sỉ được thương lượng theo yêu cầu.</small>
@@ -488,6 +495,12 @@ export async function ProductDetail({ slug }: { slug: string }) {
           >
             Yêu cầu báo giá
           </Link>
+        </header>
+        <Gallery media={p.media} alt={p.name} />
+        <div className="product-info">
+          <div className="description">
+            <StoryText value={p.description} />
+          </div>
           <dl className="specs">
             {[
               ["Chất liệu", p.materials],
@@ -573,7 +586,7 @@ export async function WorkshopDetail({ slug }: { slug: string }) {
         <div>
           <h1>{w.name}</h1>
           <p>{w.artisan}</p>
-          <p>{w.story}</p>
+          <p>{w.story.split(/\n\n+/)[0]}</p>
           <Link
             className="button"
             href={`/tai-khoan/yeu-cau-bao-gia/moi?workshop=${w.id}&category=${w.specialties[0]?.categoryId || ""}`}
@@ -588,10 +601,20 @@ export async function WorkshopDetail({ slug }: { slug: string }) {
           nghệ nhân.
         </p>
       )}
+      {w.story.split(/\n\n+/).length > 1 && (
+        <section className="section narrow workshop-story">
+          <h2>Câu chuyện của {w.name}</h2>
+          <StoryText value={w.story.split(/\n\n+/).slice(1).join("\n\n")} />
+        </section>
+      )}
       {w.media.length > 1 && (
         <section className="section narrow">
           <h2>Góc ảnh trong xưởng</h2>
-          <Gallery media={w.media} alt={w.name} />
+          <Gallery
+            media={w.media.slice(1)}
+            alt={`Tư liệu nghề gốm cho ${w.name}`}
+            variant="evidence"
+          />
         </section>
       )}
       <div className="workshop-details">
@@ -634,7 +657,7 @@ export async function WorkshopDetail({ slug }: { slug: string }) {
             {w.experienceAvailable ? "Có trải nghiệm làm gốm." : ""}
           </p>
           <p>Liên hệ: {w.phone}</p>
-          <Link href="/ban-do" className="underlined">
+          <Link href={`/ban-do?workshop=${w.id}`} className="underlined">
             Xem trên bản đồ
           </Link>
         </section>
@@ -672,7 +695,7 @@ export async function WorkshopDetail({ slug }: { slug: string }) {
     </div>
   );
 }
-export async function MapPage() {
+export async function MapPage({ workshopId }: { workshopId?: string } = {}) {
   const ws = await queries.publicWorkshops();
   return (
     <div className="container section">
@@ -680,7 +703,7 @@ export async function MapPage() {
         title="Một ngày ở Bát Tràng"
         description="Tìm một xưởng nhỏ, gặp một người thợ, thử một lần chạm đất."
       />
-      <VillageMap workshops={ws} />
+      <VillageMap workshops={ws} initialWorkshopId={workshopId} />
     </div>
   );
 }
@@ -717,10 +740,14 @@ export async function Provenance({ code }: { code: string }) {
         </div>
       </div>
       <p className="notice">
-        Thông tin và ảnh do xưởng cung cấp; mã QR không phải chứng nhận độc lập.
-        {b.workshop.demo ? " Đây là lô minh họa cho bản trình diễn." : ""}
+        {b.workshop.demo
+          ? "Nhật ký và sản phẩm là dữ liệu hư cấu. Ảnh tư liệu chỉ minh họa thao tác nghề, không phải ảnh ghi nhận chính lô này."
+          : "Thông tin và ảnh do xưởng cung cấp."}{" "}
+        Mã QR không phải chứng nhận độc lập.
       </p>
-      <p className="provenance-story">{b.product.description}</p>
+      <div className="provenance-story">
+        <StoryText value={b.product.description.split(/\n\n+/)[0]} />
+      </div>
       <div className="timeline">
         {b.milestones.map((m) => (
           <article key={m.id}>
@@ -730,24 +757,19 @@ export async function Provenance({ code }: { code: string }) {
             </time>
             <h2>{m.title}</h2>
             <p>{m.description}</p>
-            <div className="evidence-grid">
-              {m.media.map((x) => (
-                <a
-                  key={x.assetId}
-                  href={`/api/v1/media/${x.assetId}`}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  <img
-                    width={x.asset.width}
-                    height={x.asset.height}
-                    src={`/api/v1/media/${x.assetId}`}
-                    alt={`Ảnh do xưởng cung cấp: ${m.title}`}
-                    loading="lazy"
-                  />
-                </a>
-              ))}
-            </div>
+            {m.media.length ? (
+              <Gallery
+                media={m.media}
+                alt={`${b.workshop.demo ? "Ảnh tư liệu minh họa" : "Ảnh do xưởng cung cấp"}: ${m.title}`}
+                variant="evidence"
+              />
+            ) : (
+              <p className="subtle">
+                {b.workshop.demo
+                  ? "Chưa có ảnh tư liệu phù hợp cho công đoạn này trong bản minh họa."
+                  : "Xưởng chưa bổ sung ảnh cho công đoạn này."}
+              </p>
+            )}
           </article>
         ))}
         {!b.milestones.length && (

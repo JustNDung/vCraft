@@ -14,3 +14,5 @@
 Các yêu cầu demo có sẵn ở trạng thái nháp, đã gửi, đang báo giá, đã chốt, đang sản xuất và đã nhận đủ. Yêu cầu /tai-khoan/yeu-cau-bao-gia/demo-bidding có phương án 2.000 + 1.500 + 1.500 cốc để trình diễn nhanh.
 
 Phase 2: ở tổng quan nghệ nhân, bấm một lời mời trong “Lời mời cần phản hồi” để mở đúng yêu cầu. Các danh sách có tìm kiếm/trạng thái/sắp xếp và phân trang giữ trong URL; dùng Quay lại của trình duyệt để kiểm tra vị trí cũ. Admin mặc định thấy hồ sơ chờ duyệt, chọn “Tất cả” để xem lịch sử. Trên điện thoại, xóa từng chip catalog khi bộ lọc đang đóng. Trong so sánh báo giá, thử vượt số lượng một xưởng để thấy lỗi; chọn đủ 5.000 mới mở xác nhận.
+
+Phase 3: xem các ảnh bìa khác nhau trong bộ sưu tập, mở một sản phẩm và dùng mũi tên/Home/End trên thumbnail. Mở ảnh lớn, đổi ảnh và nhấn Escape để trở về nút mở. Đọc một câu chuyện xưởng rồi chọn “Xem trên bản đồ” để thấy đúng popup. Ở nhật ký QR, phân biệt tư liệu công đoạn với bằng chứng của lô; xem những bước giữ mô tả chữ khi chưa có ảnh phù hợp. Trang `/nguon-anh` có nguồn và giấy phép. Database cũ có thể cập nhật bằng `db:refresh-exhibition` theo README, không cần reset.

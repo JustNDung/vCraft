@@ -11,6 +11,7 @@
     "test:e2e": "node scripts/test-database.mjs browser",
     "db:migrate": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
+    "db:refresh-exhibition": "tsx prisma/seed.ts --refresh-exhibition",
     "db:local": "node scripts/local-db.mjs",
     "db:reset": "tsx scripts/reset-demo.ts",
     "db:generate": "prisma generate",

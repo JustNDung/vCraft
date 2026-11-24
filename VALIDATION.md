@@ -1,5 +1,17 @@
 # Kết quả kiểm chứng
 
+## Cập nhật Phase 3 — 24/11/2026
+
+- Tuyển chọn và xem trực tiếp 19 ảnh Pexels bổ sung, tối ưu WebP, tối đa 1600 px; tổng dung lượng khoảng 2,30 MB. Manifest có nguồn, tác giả, giấy phép, alt và chú thích. Trang `/nguon-anh` công khai đầy đủ nguồn ảnh cũ/mới. Không gọi các ảnh khác đối tượng là góc chụp của cùng sản phẩm.
+- 18 sản phẩm minh họa có 18 ảnh bìa khác nhau và ba ảnh trong gallery; ảnh sau giải thích bối cảnh công đoạn với chú thích minh bạch. Sáu hồ sơ có câu chuyện riêng theo đoạn. Trên mobile, tên sản phẩm, giá tham khảo và yêu cầu báo giá xuất hiện trước gallery.
+- Nhật ký lô dùng ảnh đúng công đoạn tạo hình/quai, phơi mộc, trang trí và chuẩn bị lò. Ảnh lò được ghi rõ là chuẩn bị/xếp gốm, không phải lò đang nung. Công đoạn chưa có ảnh phù hợp giữ mô tả chữ. Không dùng QR hay ảnh tư liệu làm bằng chứng chứng nhận.
+- Gallery có viewer native dialog, phím mũi tên/Home/End, Escape, focus return, khóa/khôi phục cuộn nền, chú thích và nguồn. Gallery một ảnh không lặp thumbnail. Đã sửa lỗi ảnh hỏng trước hydration không hiện retry; ảnh lớn chỉ tải khi mở viewer, ảnh công đoạn inline dùng lazy loading.
+- Liên kết từ hồ sơ xưởng sang bản đồ chọn đúng xưởng. Popup, tọa độ nhìn và map instance không reset sau nhịp đồng hồ một phút; lọc bỏ xưởng thì xóa lựa chọn. Coordinate picker vẫn cập nhật tọa độ và callback hiện tại.
+- Đã áp dụng `db:refresh-exhibition` trên database phát triển, không reset. Unit regression xác nhận giữ batch dates/codes/status và toàn bộ điều khoản phân bổ, giữ sản phẩm/ảnh tự tạo; sửa mốc công khai có audit transaction và chạy lại không tạo correction trùng.
+- `npm run test`: 30/30 bài thành công. `npm run test:e2e`: 17/17 bài thành công, gồm toàn bộ Phase 1/2, gallery/viewer/retry và map selection/clock/filter/picker. Production build và TypeScript thành công.
+- Hai review độc lập kiểm tra thiết kế và kỹ thuật, mỗi bên có 18 trạng thái công khai ở 390/768/1440 px. Không tràn ngang hoặc lỗi JavaScript trong mẫu; các ảnh đã tải không hỏng. Các phát hiện về thứ tự mobile, category cũ, mô tả provenance, lặp hero và tải ảnh viewer đã sửa, được recheck chấp nhận. Ảnh/JSON trong `.tools/phase3-design` và `.tools/phase3-tech`.
+- UIUX Orchestrator scoped improvement giữ hệ ivory/clay/cobalt; frontend-design cân nhắc gallery thuần đồ vật, đa góc chưa xác minh và hành trình đồ vật → công đoạn, chọn phương án cuối có chú thích thật. Impeccable harden/adapt phục vụ viewer và trạng thái lỗi; critique/audit độc lập xác minh đầu ra. Không chạy lại Docker, thiết bị thật hoặc chứng nhận screen reader trong Phase 3; iPhone vẫn ngoài phạm vi theo yêu cầu người dùng.
+
 ## Cập nhật Phase 2 — 24/11/2026
 
 - Thêm API phân trang phía máy chủ cho 9 danh sách: yêu cầu báo giá, lời mời, phân bổ, sản phẩm, lô, hồ sơ nghệ nhân, tin cộng đồng, nhật ký và thông báo. Mỗi trang 10 bản ghi; tìm kiếm, trạng thái, sắp xếp và trang nằm trong URL. Quyền vai trò/sở hữu được áp dụng trước khi đếm và đọc dữ liệu.
