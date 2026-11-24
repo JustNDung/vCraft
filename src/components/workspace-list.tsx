@@ -129,7 +129,7 @@ export function WorkspaceList({
           )}
         </form>
       )}
-      {result.isError ? (
+      {result.isError && (
         <div className="notice error" role="alert">
           <p>{result.error.message}</p>
           <button className="secondary" onClick={() => result.refetch()}>
@@ -137,7 +137,12 @@ export function WorkspaceList({
           </button>
           {!id && <Link href={reset}>Đặt lại bộ lọc</Link>}
         </div>
-      ) : result.data ? (
+      )}
+      {result.data &&
+      !(
+        result.isError &&
+        [400, 401, 403, 404].includes((result.error as any).status)
+      ) ? (
         <>
           {!id && (
             <p
@@ -207,9 +212,9 @@ export function WorkspaceList({
             </nav>
           )}
         </>
-      ) : (
+      ) : !result.isError ? (
         <p role="status">Đang tải danh sách…</p>
-      )}
+      ) : null}
     </div>
   );
 }

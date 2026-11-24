@@ -36,7 +36,9 @@ npm.cmd run db:seed
 docker compose up --build -d app
 ```
 
-Hai volume postgres_data và media_data giữ dữ liệu. Khi seed bằng host trước khi chạy app Docker, cần sao chép ảnh vào volume app bằng `docker compose cp storage/. app:/app/storage`. Hoặc seed trực tiếp trong app bằng `docker compose exec -e DEMO_SEED=true -e NODE_ENV=development app npm run db:seed`. Docker engine phải được bật. Docker đã được build và chạy thực tế với PostgreSQL 17, migration, seed và 3 bài Playwright trên production app. Kiểm tra restart xác nhận session, ảnh tải lên, mã QR và truy xuất vẫn còn.
+Hai volume postgres_data và media_data giữ dữ liệu. Khi seed bằng host trước khi chạy app Docker, cần sao chép ảnh vào volume app bằng `docker compose cp storage/. app:/app/storage`. Hoặc seed trực tiếp trong app bằng `docker compose exec -e DEMO_SEED=true -e NODE_ENV=development app npm run db:seed`. Docker engine phải được bật. Phase 4 đã build và chạy thực tế với PostgreSQL 17, migration, dữ liệu triển lãm mới và 24 bài Playwright trên production app. Restart cả database và app giữ session, ảnh tải lên, mã QR và truy xuất; ảnh riêng tư vẫn từ chối người chưa đăng nhập.
+
+Build image dùng `scripts/build-production.mjs` với secret ngẫu nhiên chỉ trong tiến trình thu thập route. Runtime vẫn lấy `BETTER_AUTH_SECRET` bắt buộc từ Compose; secret build không được đặt trong Docker ENV.
 
 ## Tài khoản trình diễn
 
@@ -97,6 +99,8 @@ DRAFT → SENT → BIDDING → ACCEPTED → IN_PRODUCTION → DELIVERED. Chỉ n
 
 Chốt và sửa báo giá cùng khóa hàng yêu cầu trong transaction Serializable. Chốt kiểm tra lại version, giá, trạng thái xưởng và các số lượng, tạo toàn bộ phân bổ, lưu điều khoản cố định và khóa nhận báo giá. Idempotency key hỗ trợ gửi lại cùng lần chốt. Xung đột trả HTTP 409 để xem lại dữ liệu.
 
+Hộp xác nhận giữ bản chụp điều khoản đã xem. Khi giá/điều kiện thay đổi, người mua quay lại so sánh và mở xác nhận mới; số lượng đã nhập được giữ. Mất phản hồi sau khi gửi sẽ đối chiếu trạng thái trước, rồi cho thử lại cùng nội dung và khóa khi kết quả chưa rõ. Phản hồi chốt thành công vẫn hiển thị nếu tải chi tiết sau đó lỗi. Lỗi tải nền tạm thời có thử lại và giữ nội dung đang làm; lỗi quyền truy cập ẩn dữ liệu riêng tư đã cache.
+
 ALLOCATED → IN_PRODUCTION → DISPATCHED → DELIVERED. Nghệ nhân được phân công cập nhật sản xuất và gửi hàng sau khi các lô hoàn thành đủ số lượng. Người mua xác nhận nhận từng phân bổ. Yêu cầu chỉ hoàn tất khi tất cả phân bổ đã nhận. Xưởng bị tạm ngừng vẫn xem và xử lý cam kết cũ, ghi lô nháp, nhưng công bố mới cần được khôi phục.
 
 Ảnh riêng tư chỉ chủ sở hữu, quản trị hoặc người tham gia yêu cầu phù hợp được xem. Nội dung tin hỗ trợ tiêu đề, danh sách, chữ đậm/nghiêng và được render bằng React để escape HTML.
@@ -126,12 +130,14 @@ Docker verification dùng project và volume riêng, cổng 3100 cho app và 154
 
 ```powershell
 docker compose -p vcraft-verify -f compose.yaml -f compose.verify.yaml up --build -d
-docker compose -p vcraft-verify -f compose.yaml -f compose.verify.yaml exec -T -e DEMO_SEED=true -e NODE_ENV=development app npm run db:seed
+docker compose -p vcraft-verify -f compose.yaml -f compose.verify.yaml exec -T -e DEMO_SEED=true -e NODE_ENV=development app npm run db:refresh-exhibition
 $env:APP_URL="http://localhost:3100"
 $env:VCRAFT_TEST_SERVER_MANAGED="true"
 npx.cmd playwright test
 npm.cmd run verify:docker
 npm.cmd run check:design
 ```
+
+Các bài browser tạo dữ liệu kiểm thử trong project verification riêng. `verify:docker` restart hai service của đúng project này, kiểm tra hash ảnh/QR, session và quyền truy cập, rồi ghi kết quả hiện tại vào `.tools/phase4-docker/persistence.json`. Không xóa volume. Có thể dừng sau khi kiểm tra bằng `docker compose -p vcraft-verify -f compose.yaml -f compose.verify.yaml stop`.
 
 check:design dùng Python cài sẵn, Impeccable engine pin và hướng dẫn UUPM trong .agents. Lần đầu tải engine cần network và quyền ghi cache trong .tools. PowerShell script hỗ trợ -Record để kiểm tra full-design execution record riêng. Dữ liệu test và ảnh chụp nằm trong .tools, báo cáo browser trong playwright-report. scripts/verify-iphone.py có thể chạy bằng Python với pymobiledevice3 khi phone đã pair, mở khóa, bật Web Inspector và Remote Automation.

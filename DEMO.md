@@ -1,5 +1,14 @@
 # Trình diễn vCraft
 
+## Kiểm tra phục hồi khi chốt phân bổ — Phase 4
+
+- Mở cùng yêu cầu đang nhận báo giá ở hai phiên người mua/nghệ nhân. Người mua nhập phân bổ và mở xác nhận; nghệ nhân sửa giá hoặc điều kiện. Khi dữ liệu mới được tải, hộp xác nhận giữ nguyên điều khoản đã xem và khóa nút chốt. Quay lại so sánh giữ số lượng đã nhập; mở lại xác nhận để xem điều khoản hiện tại trước khi chốt.
+- Nếu mất phản hồi sau khi gửi xác nhận, ứng dụng kiểm tra lại trạng thái. Khi chưa thể xác định kết quả, gửi lại dùng cùng nội dung và khóa idempotency. Các bài tự động mô phỏng mất phản hồi sau một giao dịch thật và xác nhận chỉ có một phân bổ.
+- Lỗi tải lại tạm thời giữ bảng và số lượng, kèm thao tác thử lại. Khi phiên hết hạn, đăng nhập lại là hành động phục hồi; dữ liệu riêng tư không còn hiển thị sau lỗi quyền truy cập.
+- Quản trị sửa, ẩn rồi công bố lại một tin: ngày đăng đầu tiên được giữ nguyên, ngày cập nhật hiển thị riêng.
+
+## Luồng trình diễn chính
+
 1. Mở trang chủ, bộ sưu tập, hồ sơ Gốm Nhà Lâm và bản đồ. Chọn sản phẩm và xem giá tham khảo. Giới thiệu dữ liệu hư cấu và ảnh tư liệu.
 2. Đăng nhập admin@vcraft.local, vào /quan-tri/nghe-nhan. Duyệt Gốm Bên Sông bằng ghi chú cụ thể.
 3. Đăng nhập artisan6@vcraft.local. Cập nhật câu chuyện, tọa độ, giờ mở cửa, ảnh xưởng. Tạo và công bố sản phẩm cốc trong danh mục Cốc & ly.

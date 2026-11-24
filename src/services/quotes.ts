@@ -291,7 +291,28 @@ export async function accept(user: Actor, id: string, input: unknown) {
       include: { bids: { include: { workshop: true } }, allocations: true },
     });
     check(q && q.buyerId === user.id, "Không tìm thấy yêu cầu.", 404);
-    if (q.acceptanceKey === d.idempotencyKey) return q;
+    const committed = () =>
+      tx.quoteRequest.findUniqueOrThrow({
+        where: { id },
+        include: {
+          allocations: {
+            include: {
+              workshop: {
+                select: { id: true, name: true, status: true, ownerId: true },
+              },
+              batches: {
+                select: {
+                  id: true,
+                  publicCode: true,
+                  published: true,
+                  quantity: true,
+                },
+              },
+            },
+          },
+        },
+      });
+    if (q.acceptanceKey === d.idempotencyKey) return committed();
     check(
       q.status === "BIDDING" && q.version === d.version,
       "Yêu cầu đã thay đổi hoặc đã được chốt.",
@@ -326,7 +347,7 @@ export async function accept(user: Actor, id: string, input: unknown) {
     await audit(tx, user, "quote", id, "Chốt phân bổ", {
       selections: d.selections,
     });
-    return tx.quoteRequest.update({
+    await tx.quoteRequest.update({
       where: { id },
       data: {
         status: "ACCEPTED",
@@ -334,6 +355,7 @@ export async function accept(user: Actor, id: string, input: unknown) {
         version: { increment: 1 },
       },
     });
+    return committed();
   });
 }
 export async function transitionAllocation(

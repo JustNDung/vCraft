@@ -1,5 +1,16 @@
 # Kết quả kiểm chứng
 
+## Cập nhật Phase 4 — 24/11/2026
+
+- Xác nhận phân bổ dùng bản chụp độc lập của số lượng, giá, điều kiện, ngày hoàn thành và version. Báo giá cập nhật không tự thay điều khoản đang xác nhận; nút chốt khóa khi dữ liệu đổi hoặc hết hạn. Quay lại so sánh giữ số lượng, gồm thao tác bỏ xưởng đã mất điều kiện nhận đơn.
+- Khi mất phản hồi sau chốt, giao diện đối chiếu trạng thái máy chủ. Nếu chưa thể xác định kết quả, lần thử lại giữ cùng nội dung và idempotency key. Phản hồi chốt thành công được đưa vào cache với các quan hệ phân bổ thật, ngay cả khi GET kế tiếp thất bại. Phiên hết hạn khóa xác nhận và đưa ra đăng nhập lại.
+- Lỗi tải nền tạm thời giữ nội dung và dữ liệu đang nhập trong workspace/danh sách/chi tiết, có nút thử lại. Lỗi quyền truy cập 401/403/404 không tiếp tục hiển thị dữ liệu riêng tư đã cache. Ngày công bố đầu tiên của tin được giữ qua sửa/ẩn/đăng lại; ngày cập nhật hiển thị riêng. Quyền công bố mốc và chứng nhận được đọc lại bên trong transaction.
+- `npm run test`: 39/39 thành công, gồm bản chụp điều khoản, lịch sử công bố và trạng thái duyệt thay đổi tại ranh giới transaction trên PostgreSQL thật. `npm run test:e2e`: 24/24 thành công, gồm 7 kịch bản phục hồi mới và toàn bộ hồi quy Phase 1–3. Trường hợp mất phản hồi sau giao dịch thật xác nhận không tạo phân bổ trùng; các lỗi mạng/quyền được mô phỏng có kiểm soát ở trình duyệt.
+- Production build, TypeScript và `npm run check:design` thành công. Python 3.14 và Impeccable 0.1.18 hoạt động; source detector trả `[]`. Hai review độc lập kiểm tra xác nhận thường/cũ/đã cập nhật ở 390/768/1440 px, cùng lỗi đọc, mất phản hồi, hết phiên và hết hạn. Không tràn ngang hoặc lỗi JavaScript trong mẫu. Các phát hiện về xác nhận sau 401, hiển thị sau POST thành công/GET lỗi và bỏ xưởng không đủ điều kiện đã sửa và được recheck chấp nhận. Bằng chứng trong `.tools/phase4-design` và `.tools/phase4-tech`.
+- Docker build dùng secret ngẫu nhiên chỉ trong tiến trình build để Better Auth thu thập route; không ghi vào Docker ENV. Khi chạy, Compose vẫn yêu cầu `BETTER_AUTH_SECRET` riêng. Script persistence xác minh HTTP/PNG, quyền ảnh riêng tư và ghi trạng thái thất bại thay vì giữ báo cáo thành công cũ.
+- Docker production hồi quy: 24/24 Playwright thành công trong 135,4 giây, không skip, không flaky. Dùng project `vcraft-verify`, app cổng 3100 và PostgreSQL 17 cổng 15433, làm mới nội dung bằng `db:refresh-exhibition`, không reset volume. Restart cả database và app thành công: session còn hiệu lực, hash ảnh upload và QR không đổi, truy xuất/QR mở được khi chưa đăng nhập, ảnh riêng tư trả 403 trước/sau restart. Báo cáo `.tools/phase4-docker/browser-report.json` và `.tools/phase4-docker/persistence.json`. Đã dừng các server review và container verification sau kiểm tra, giữ dữ liệu.
+- Không kiểm tra tiếp iPhone theo yêu cầu người dùng. Chưa chứng nhận trình đọc màn hình hoặc máy in thật; các kiểm tra responsive bằng trình duyệt không thay thế thử nghiệm thiết bị vật lý.
+
 ## Cập nhật Phase 3 — 24/11/2026
 
 - Tuyển chọn và xem trực tiếp 19 ảnh Pexels bổ sung, tối ưu WebP, tối đa 1600 px; tổng dung lượng khoảng 2,30 MB. Manifest có nguồn, tác giả, giấy phép, alt và chú thích. Trang `/nguon-anh` công khai đầy đủ nguồn ảnh cũ/mới. Không gọi các ảnh khác đối tượng là góc chụp của cùng sản phẩm.

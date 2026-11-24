@@ -265,9 +265,10 @@ export async function saveMilestone(
       include: { milestones: true },
     });
     check(b?.workshopId === w.id, "Không tìm thấy lô.", 404);
+    const fresh = await tx.workshop.findUniqueOrThrow({ where: { id: w.id } });
     check(
-      w.status === "APPROVED" ||
-        (w.status === "SUSPENDED" && b.allocationId && !b.published),
+      fresh.status === "APPROVED" ||
+        (fresh.status === "SUSPENDED" && b.allocationId && !b.published),
       "Không thể công bố nội dung khi xưởng tạm ngừng.",
       403,
     );
@@ -328,10 +329,12 @@ export async function saveNews(user: Actor, input: unknown, id?: string) {
   const d = newsSchema.parse(input);
   if (d.coverId) await ownedMedia(user, [d.coverId]);
   return serial(async (tx) => {
+    const old = id ? await tx.newsPost.findUnique({ where: { id } }) : null;
+    if (id) check(old, "Không tìm thấy tin.", 404);
     const data = {
       ...d,
       coverId: d.coverId || null,
-      publishedAt: d.published ? new Date() : null,
+      publishedAt: old?.publishedAt ?? (d.published ? new Date() : null),
     };
     const n = id
       ? await tx.newsPost.update({ where: { id }, data })
@@ -373,6 +376,14 @@ export async function saveCertificate(
     .parse(input);
   await ownedMedia(user, values.mediaIds);
   return serial(async (tx) => {
+    const fresh = await tx.workshop.findUniqueOrThrow({
+      where: { id: workshop.id },
+    });
+    check(
+      fresh.status === "APPROVED",
+      "Xưởng cần được duyệt để công bố chứng nhận.",
+      403,
+    );
     if (id)
       check(
         await tx.workshopCertificate.count({

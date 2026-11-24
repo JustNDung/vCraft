@@ -129,11 +129,22 @@ export function Workspace({
         Đang tải không gian làm việc…
       </div>
     );
-  if (q.isError)
+  if (
+    q.isError &&
+    (!q.data || [401, 403, 404].includes((q.error as any).status))
+  )
     return (
       <div className="container empty">
         <h1>Chưa tải được dữ liệu</h1>
         <p>{q.error.message}</p>
+        {(q.error as any).status === 401 && (
+          <Link
+            className="button secondary"
+            href={`/dang-nhap?next=${encodeURIComponent(pathname)}`}
+          >
+            Đăng nhập lại
+          </Link>
+        )}
         <button onClick={() => q.refetch()}>Thử lại</button>
       </div>
     );
@@ -223,6 +234,21 @@ export function Workspace({
         </Link>
       </aside>
       <div className="workspace-main">
+        {q.isError && (
+          <div className="notice" role="alert">
+            <p>
+              Chưa tải được cập nhật. Dữ liệu đang xem và thông tin đang nhập
+              được giữ lại.
+            </p>
+            <button
+              className="secondary"
+              disabled={q.isFetching}
+              onClick={() => q.refetch()}
+            >
+              Thử cập nhật lại
+            </button>
+          </div>
+        )}
         {notifications ? (
           <>
             <PageTitle title="Thông báo" />
@@ -428,14 +454,40 @@ function QuoteDetail({ id, d }: { id: string; d: any }) {
   });
   const [editing, setEditing] = useState(false);
   if (q.isPending) return <p role="status">Đang tải yêu cầu…</p>;
-  if (q.isError) return <p role="alert">{q.error.message}</p>;
+  if (
+    q.isError &&
+    (!q.data || [401, 403, 404].includes((q.error as any).status))
+  )
+    return (
+      <section className="panel">
+        <p role="alert">{q.error.message}</p>
+        <button className="secondary" onClick={() => q.refetch()}>
+          Thử tải lại yêu cầu
+        </button>
+      </section>
+    );
   const data = q.data;
   const admin = d.me.role === "ADMIN";
   return (
     <>
       <PageTitle title={data.title}>
-        <Badge status={data.status} />
+        <div className="button-row">
+          <Badge status={data.status} />
+          <button
+            className="secondary"
+            disabled={q.isFetching}
+            onClick={() => q.refetch()}
+          >
+            {q.isFetching ? "Đang cập nhật…" : "Cập nhật yêu cầu"}
+          </button>
+        </div>
       </PageTitle>
+      {q.isError && (
+        <div className="notice" role="alert">
+          Chưa tải được cập nhật. Số lượng đã chọn được giữ lại; thử cập nhật
+          yêu cầu khi kết nối ổn định.
+        </div>
+      )}
       <div className="quote-facts">
         <span>
           <strong>{data.quantity.toLocaleString("vi-VN")}</strong> {data.unit}
@@ -1694,6 +1746,12 @@ function Admin({ d, path }: { d: any; path: string[] }) {
                       : n.published
                         ? "Đã công bố"
                         : "Nháp"}
+                    {n.publishedAt && (
+                      <small className="news-edit-dates">
+                        Xuất bản lần đầu: {dateTime(n.publishedAt)} · Cập nhật:{" "}
+                        {dateTime(n.updatedAt)}
+                      </small>
+                    )}
                   </span>
                   <button className="secondary" onClick={() => setEdit(n)}>
                     Sửa tin

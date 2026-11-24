@@ -2829,6 +2829,9 @@ details > summary {
   font-size: 12px;
   margin: 8px 0 0;
 }
+.comparison-table .error-text {
+  font-size: 14px;
+}
 .comparison-table .allocation-input label {
   display: block;
   font-size: 12px;
@@ -2996,6 +2999,11 @@ details > summary {
 }
 .timeline .gallery {
   margin-block: 24px;
+}
+.news-edit-dates {
+  display: block;
+  margin-top: 8px;
+  color: var(--muted);
 }
 @media print {
   .site-header,

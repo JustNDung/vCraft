@@ -1,8 +1,15 @@
 "use client";
-import { useId, useState } from "react";
+import Link from "next/link";
+import { useEffect, useId, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { date, money } from "@/lib/format";
-import { Confirm, useAction } from "./forms";
+import { api, Confirm, useAction } from "./forms";
 import { Badge, Empty } from "./ui";
+import {
+  allocationFingerprint,
+  makeAllocationReview,
+  type AllocationReview,
+} from "@/lib/quotation-review";
 
 export function BidComparison({
   q,
@@ -13,9 +20,33 @@ export function BidComparison({
 }) {
   const [selected, setSelected] = useState<Record<string, number>>({});
   const [intentKey, setIntentKey] = useState(() => crypto.randomUUID());
+  const [review, setReview] = useState<AllocationReview | null>(null);
+  const lastIntent = useRef<AllocationReview | null>(null);
+  const [notice, setNotice] = useState("");
+  const [authRequired, setAuthRequired] = useState(false);
+  const [clock, setClock] = useState(() => Date.now());
+  const cache = useQueryClient();
   const formId = useId();
   const action = useAction();
-  const deadlineOpen = new Date(q.biddingDeadline) > new Date();
+  useEffect(() => {
+    const remaining = new Date(q.biddingDeadline).getTime() - Date.now();
+    if (remaining <= 0) {
+      if (clock < new Date(q.biddingDeadline).getTime()) setClock(Date.now());
+      return;
+    }
+    const timer = setTimeout(
+      () => setClock(Date.now()),
+      Math.min(remaining + 1, 2147483647),
+    );
+    return () => clearTimeout(timer);
+  }, [q.biddingDeadline, clock]);
+  const deadlineOpen = new Date(q.biddingDeadline).getTime() > clock;
+  const reviewChanged =
+    !!review &&
+    review.signature !== allocationFingerprint(q, review.quantities);
+  const missingSelections = Object.keys(selected).filter(
+    (id) => selected[id] > 0 && !q.bids.some((b: any) => b.id === id),
+  );
   const total = Object.values(selected).reduce((a, b) => a + b, 0);
   const price = q.bids.reduce(
     (sum: number, b: any) => sum + (selected[b.id] || 0) * b.unitPrice,
@@ -44,6 +75,7 @@ export function BidComparison({
     deadlineOpen &&
     total === q.quantity &&
     selections.length > 0 &&
+    missingSelections.length === 0 &&
     q.bids.every((b: any) => !rowError(b));
   const remaining = q.quantity - total;
   const hint = !deadlineOpen
@@ -64,6 +96,38 @@ export function BidComparison({
         <h2 id={`${formId}-title`}>So sánh báo giá</h2>
         <span>Giá cố định trên mỗi đơn vị trong số lượng chào.</span>
       </div>
+      {action.isPending && (
+        <p role="status" className="notice">
+          Đang xác nhận với máy chủ. Vui lòng chờ kết quả.
+        </p>
+      )}
+      {notice && (
+        <p className="notice" role="status">
+          {notice}
+        </p>
+      )}
+      {missingSelections.length > 0 && (
+        <div className="notice" role="alert">
+          <p>
+            Một báo giá đã chọn không còn trong danh sách. Kiểm tra lại số lượng
+            trước khi tiếp tục.
+          </p>
+          <button
+            className="secondary"
+            onClick={() =>
+              setSelected(
+                Object.fromEntries(
+                  Object.entries(selected).filter(
+                    ([id]) => !missingSelections.includes(id),
+                  ),
+                ),
+              )
+            }
+          >
+            Bỏ lựa chọn không còn khả dụng
+          </button>
+        </div>
+      )}
       {q.proposal && (
         <div className="notice">
           <p>
@@ -157,7 +221,9 @@ export function BidComparison({
                         step={1}
                         value={selected[b.id] || 0}
                         disabled={
-                          !deadlineOpen || b.workshop.status !== "APPROVED"
+                          action.isPending ||
+                          !deadlineOpen ||
+                          b.workshop.status !== "APPROVED"
                         }
                         aria-invalid={!!error}
                         aria-describedby={
@@ -182,6 +248,21 @@ export function BidComparison({
                           {error}
                         </p>
                       )}
+                      {selected[b.id] > 0 &&
+                        b.workshop.status !== "APPROVED" && (
+                          <button
+                            type="button"
+                            className="text-button"
+                            disabled={action.isPending}
+                            aria-label={`Bỏ phân bổ cho ${b.workshop.name}`}
+                            onClick={() => {
+                              setSelected({ ...selected, [b.id]: 0 });
+                              setIntentKey(crypto.randomUUID());
+                            }}
+                          >
+                            Bỏ lựa chọn
+                          </button>
+                        )}
                     </td>
                   </tr>
                 );
@@ -219,33 +300,128 @@ export function BidComparison({
                 trigger="Xem & chốt phân bổ"
                 title="Xác nhận cam kết đặt hàng"
                 pending={action.isPending}
-                onConfirm={() =>
-                  action.mutateAsync({
-                    path: `quotes/${q.id}/accept`,
-                    body: {
-                      selections,
-                      version: q.version,
-                      idempotencyKey: intentKey,
-                      confirmed: true,
-                    },
-                  })
+                onOpen={() => {
+                  let snapshot = makeAllocationReview(q, selected, intentKey);
+                  if (
+                    lastIntent.current &&
+                    lastIntent.current.signature !== snapshot.signature
+                  ) {
+                    const key = crypto.randomUUID();
+                    setIntentKey(key);
+                    snapshot = makeAllocationReview(q, selected, key);
+                  }
+                  lastIntent.current = snapshot;
+                  setReview(snapshot);
+                  setNotice("");
+                  setAuthRequired(false);
+                }}
+                onClose={() => setReview(null)}
+                confirmDisabled={
+                  authRequired || !review || reviewChanged || !deadlineOpen
                 }
+                onConfirm={async () => {
+                  if (!review || reviewChanged || !deadlineOpen)
+                    throw new Error(
+                      "Điều kiện đã thay đổi. Quay lại so sánh và xem lại cam kết.",
+                    );
+                  try {
+                    const accepted = await action.mutateAsync({
+                      path: `quotes/${q.id}/accept`,
+                      body: review.payload,
+                    });
+                    cache.setQueryData(["quote", q.id], (previous: any) =>
+                      previous && previous.version > accepted.version
+                        ? previous
+                        : { ...(previous || q), ...accepted },
+                    );
+                    return accepted;
+                  } catch (error: any) {
+                    if (error.status === 401) {
+                      setAuthRequired(true);
+                      throw new Error(
+                        "Phiên đăng nhập đã hết hạn. Đăng nhập lại trước khi xác nhận.",
+                      );
+                    }
+                    if (
+                      error.status === 409 ||
+                      !error.status ||
+                      error.status >= 500
+                    ) {
+                      let latest;
+                      try {
+                        latest = await api(`quotes/${q.id}`);
+                      } catch {
+                        throw new Error(
+                          "Chưa xác định được kết quả do kết nối bị gián đoạn. Giữ nguyên lựa chọn và thử xác nhận lại; cùng lần xác nhận sẽ không tạo phân bổ trùng.",
+                        );
+                      }
+                      cache.setQueryData(["quote", q.id], latest);
+                      if (
+                        ["ACCEPTED", "IN_PRODUCTION", "DELIVERED"].includes(
+                          latest.status,
+                        )
+                      ) {
+                        void cache.invalidateQueries({
+                          queryKey: ["workspace"],
+                        });
+                        void cache.invalidateQueries({
+                          queryKey: ["workspace-list"],
+                        });
+                        return latest;
+                      }
+                      const changed =
+                        review.signature !==
+                        allocationFingerprint(latest, review.quantities);
+                      if (changed || error.status === 409) {
+                        setNotice(
+                          "Đã tải lại báo giá mới nhất và giữ số lượng đã chọn. Kiểm tra giá, thời hạn và điều kiện rồi mở lại phần xác nhận.",
+                        );
+                        throw new Error(
+                          changed
+                            ? "Báo giá đã thay đổi. Quay lại so sánh để xem điều kiện mới và xác nhận lại."
+                            : error.message,
+                        );
+                      }
+                      throw new Error(
+                        "Chưa hoàn tất xác nhận. Lựa chọn và điều kiện đang xem được giữ nguyên; bạn có thể thử lại.",
+                      );
+                    }
+                    throw error;
+                  }
+                }}
               >
+                {reviewChanged && (
+                  <p className="notice" role="alert">
+                    Thông tin mới khác với cam kết đang xem. Quay lại so sánh và
+                    mở xác nhận mới; giá hoặc điều kiện mới chưa được chấp nhận.
+                  </p>
+                )}
+                {!deadlineOpen && (
+                  <p className="notice" role="alert">
+                    Đã hết hạn nhận báo giá. Không thể xác nhận cam kết này.
+                  </p>
+                )}
+                {authRequired && (
+                  <Link
+                    className="button"
+                    href={`/dang-nhap?next=${encodeURIComponent(`/tai-khoan/yeu-cau-bao-gia/${q.id}`)}`}
+                  >
+                    Đăng nhập lại
+                  </Link>
+                )}
                 <p>
-                  Bạn xác nhận đặt {total.toLocaleString("vi-VN")} {q.unit},
-                  tổng {money(price)}.
+                  Bạn xác nhận đặt{" "}
+                  {(review?.total || 0).toLocaleString("vi-VN")} {review?.unit},
+                  tổng {money(review?.price || 0)}.
                 </p>
                 <ul>
-                  {q.bids
-                    .filter((b: any) => selected[b.id] > 0)
-                    .map((b: any) => (
-                      <li key={b.id}>
-                        {b.workshop.name}:{" "}
-                        {selected[b.id].toLocaleString("vi-VN")} {q.unit},{" "}
-                        {money(b.unitPrice)}/đơn vị, xong trước{" "}
-                        {date(b.completionDate)}. {b.notes}
-                      </li>
-                    ))}
+                  {review?.terms.map((b: any) => (
+                    <li key={b.bidId}>
+                      {b.workshopName}: {b.quantity.toLocaleString("vi-VN")}{" "}
+                      {review.unit}, {money(b.unitPrice)}/đơn vị, xong trước{" "}
+                      {date(b.completionDate)}. {b.notes}
+                    </li>
+                  ))}
                 </ul>
                 <p>
                   Giá và điều kiện được lưu cố định. Không thể tự hủy sau khi

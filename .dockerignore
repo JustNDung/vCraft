@@ -1,4 +1,8 @@
 node_modules
+.git
+.codex
+.aws
+*.log
 .next
 .next-test*
 .env

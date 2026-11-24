@@ -413,6 +413,9 @@ export function Confirm({
   onConfirm,
   pending = false,
   disabled = false,
+  onOpen,
+  onClose,
+  confirmDisabled = false,
 }: {
   trigger: string;
   title: string;
@@ -420,6 +423,9 @@ export function Confirm({
   onConfirm: () => Promise<unknown>;
   pending?: boolean;
   disabled?: boolean;
+  onOpen?: () => void;
+  onClose?: () => void;
+  confirmDisabled?: boolean;
 }) {
   const titleId = useId();
   const ref = useRef<HTMLDialogElement>(null);
@@ -430,12 +436,13 @@ export function Confirm({
         disabled={disabled || pending}
         onClick={() => {
           setError("");
+          onOpen?.();
           ref.current?.showModal();
         }}
       >
         {trigger}
       </button>
-      <dialog ref={ref} aria-labelledby={titleId}>
+      <dialog ref={ref} aria-labelledby={titleId} onClose={onClose}>
         <h2 id={titleId}>{title}</h2>
         {children}
         {error && (
@@ -448,7 +455,7 @@ export function Confirm({
             Quay lại
           </button>
           <button
-            disabled={pending}
+            disabled={pending || confirmDisabled}
             onClick={async () => {
               try {
                 await onConfirm();
