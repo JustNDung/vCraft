@@ -117,9 +117,28 @@ npm.cmd start
 
 Test cần PostgreSQL cục bộ đang chạy. Mỗi lần chạy tạo schema và thư mục ảnh riêng rồi dọn chúng. Playwright dùng Google Chrome đã cài, chạy app riêng ở cổng tạm tự chọn. Vitest kiểm tra giao dịch, quyền sở hữu, concurrency và các trường hợp bất hợp lệ. Playwright kiểm tra luồng hoàn chỉnh, bảo mật HTTP và màn hình 390/768/1440 px. Chi tiết kết quả thực chạy trong VALIDATION.md.
 
-## Tài liệu bàn giao
+## Tài liệu bàn giao & Mục lục hệ thống tài liệu
 
-DEMO.md hướng dẫn trình diễn. REQUIREMENTS.md ánh xạ yêu cầu tới route và mã nguồn. DESIGN.md ghi hướng thiết kế và workflow UIUX Orchestrator. ASSETS.md ghi nguồn ảnh, giấy phép và phạm vi minh họa.
+### 1. Tổng quan & Onboarding
+- [README.md](README.md): Tổng quan dự án, lệnh chạy nhanh và kiến trúc ngắn gọn.
+- [docs/getting-started.md](docs/getting-started.md): Hướng dẫn thiết lập local, `.env.example`, Docker/DB seed, tài khoản mẫu, cổng truy cập và xử lý lỗi.
+- [CONTRIBUTING.md](CONTRIBUTING.md): Quy tắc nhánh Git, convention commit/code, review PR và kỷ luật không commit secret/PII.
+
+### 2. Yêu cầu & Phạm vi sản phẩm
+- [docs/Requirement.md](docs/Requirement.md): Đặc tả yêu cầu sản phẩm (SRS), vai trò người dùng, In-scope/Out-of-scope, FR, NFR và Use Cases.
+- [docs/ui-ux-scope.md](docs/ui-ux-scope.md): Sơ đồ màn hình theo vai trò, User Flow và trạng thái triển khai.
+- [REQUIREMENTS.md](REQUIREMENTS.md) & [DESIGN.md](DESIGN.md): Ánh xạ yêu cầu sang mã nguồn và hướng thiết kế UI/UX.
+
+### 3. Kiến trúc, Dữ liệu & Hợp đồng kỹ thuật
+- [docs/architecture.md](docs/architecture.md): Kiến trúc tổng thể (Frontend, Backend, PostgreSQL, Storage, Leaflet) và ranh giới trách nhiệm.
+- [docs/Data_Model.md](docs/Data_Model.md): Lược đồ dữ liệu (ERD), quan hệ khóa ngoại, ràng buộc bất biến, phân quyền DB và chính sách lưu trữ.
+- [docs/api-contracts.md](docs/api-contracts.md): Đặc tả REST API `/api/v1`, mã lỗi, xác thực/CSRF, idempotency, phân trang và thông báo.
+- [docs/adr.md](docs/adr.md): Architecture Decision Records (ADR) — lý do chọn công nghệ và thiết kế.
+
+### 4. Kiểm thử & Chất lượng
+- [docs/test-plan.md](docs/test-plan.md): Kế hoạch kiểm thử (Unit, API/DB integration, E2E Playwright), dữ liệu giả lập và quy trình regression.
+- [docs/security-privacy.md](docs/security-privacy.md): Chính sách bảo mật, RBAC/ownership, bảo vệ PII, audit log và quản lý secret.
+- [VALIDATION.md](VALIDATION.md), [DEMO.md](DEMO.md), [ASSETS.md](ASSETS.md): Kết quả kiểm chứng thực tế, kịch bản demo và nguồn ảnh.
 
 Giới hạn vận hành hiện tại gồm lưu file trên một máy và rate limit trong một tiến trình. Các danh sách thao tác đã có phân trang phía máy chủ. Triển khai nhiều instance cần storage dùng chung và rate limit dùng chung. Chưa có email/SMS. Các chứng nhận, nếu được cung cấp, cần kiểm tra ngoài nền tảng. Đã kiểm tra layout trên iPhone 11 / iOS 17.5 bằng Safari thật. Người dùng yêu cầu dừng các kiểm tra iPhone tiếp theo trước khi hoàn tất touch/keyboard.
 
